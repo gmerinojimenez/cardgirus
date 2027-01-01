@@ -12,6 +12,7 @@ public class Profile
     public double ftp = 180, maxHeartRate = 180, weight = 75, bikeWeight = 8, wheel = 2100;   // circumference in mm
     public string language = "es";                                                   // es | en
     public bool invertChainring = false, invertSprocket = false;
+    public bool zwift = false;                                                          // offer the bike to Zwift; changed with SetZwift
     public int[] chainrings = { 34, 50 };                                               // smallest to largest
     public int[] sprockets = { 36, 32, 28, 25, 23, 21, 19, 17, 15, 14, 13, 12, 11 };   // largest to smallest: 36 and 32 for ramps like those on the Angliru
     public void Validate()
@@ -368,6 +369,7 @@ public class Engine
             Save("profile.json", p); Profile = p; chainring = pl; sprocket = pi;
         }
     }
+    public void SetZwift(bool on) { lock (gate) { Profile.zwift = on; Save("profile.json", Profile); } }
     public Workout SaveWorkout(Workout e)
     {
         string err = e.Error(); if (err != null) throw new ArgumentException(err);

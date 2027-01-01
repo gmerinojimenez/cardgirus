@@ -300,6 +300,9 @@ public class ZwiftLink
         engine.ExternalRelease();
     }
 
+    public string Name { get { return name; } }
+    public int Apps { get { lock (clients) return clients.Count; } }
+
     void Log(string s)
     {
         s = DateTime.Now.ToString("HH:mm:ss.fff") + "  " + s;

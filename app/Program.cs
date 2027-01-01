@@ -13,12 +13,13 @@ using System.Windows.Forms;
 public class Program
 {
     static Engine engine; static Bike bike; static ZwiftLink zwift; static int webPort = 8733; static bool simulated; static string appFolder;
+    static string dataFolder, zwiftName = "Cardgirus", zwiftError; static readonly object zwiftGate = new object();
     static readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 64000000 };
 
     [STAThread]
     public static int Main(string[] args)
     {
-        string com = null, dataDir = null, readyFile = null, folder = "."; bool openBrowser = true, useZwift = false; double speedup = 1; string zwiftName = "Cardgirus";
+        string com = null, dataDir = null, readyFile = null, folder = "."; bool openBrowser = true, useZwift = false; double speedup = 1;
         for (int i = 0; i < args.Length; i++)
         {
             if (args[i] == "--sim") simulated = true;
@@ -43,9 +44,8 @@ public class Program
                     dataDir = Path.Combine(folder, "..", "data");
                     LegacyData.Import(Path.Combine(folder, "..", "datos"), dataDir);
                 }
-                appFolder = folder;
+                appFolder = folder; dataFolder = dataDir;
                 bike = new Bike(simulated, com); bike.Speedup = simulated ? speedup : 1; engine = new Engine(bike, dataDir);
-                if (useZwift) { zwift = new ZwiftLink(engine, dataDir, zwiftName, ZwiftLink.DefaultPort); zwift.Start(true); }
                 var web = new HttpListener(); web.Prefixes.Add("http://localhost:" + webPort + "/"); web.Start();
                 new Thread(() => Serve(web)) { IsBackground = true }.Start();
                 if (readyFile != null) File.WriteAllText(readyFile, "");   // tells the launcher that this version works
@@ -56,6 +56,8 @@ public class Program
                 MessageBox.Show("No se ha podido iniciar / Could not start:\n" + e.Message, "Cardgirus", MessageBoxButtons.OK, MessageBoxIcon.Error); return 1;
             }
             bike.Start();
+            // If it cannot start, the rest of the application works and the settings show the reason.
+            if (useZwift || engine.Profile.zwift) try { TurnZwift(true); } catch (Exception) { }
             if (openBrowser) OpenBrowser();
 
             var menu = new ContextMenuStrip();
@@ -72,10 +74,27 @@ public class Program
                 Application.Run();
                 icon.Visible = false;
             }
-            if (zwift != null) zwift.Stop();
+            TurnZwift(false);
             engine.Close(); bike.Stop();   // saves the session and releases the brake
         }
         return 0;
+    }
+
+    static void TurnZwift(bool on)
+    {
+        lock (zwiftGate)
+        {
+            zwiftError = null;
+            if (on == (zwift != null)) return;
+            if (!on) { zwift.Stop(); zwift = null; return; }
+            ZwiftLink link = null;
+            try { link = new ZwiftLink(engine, dataFolder, zwiftName, ZwiftLink.DefaultPort); link.Start(true); zwift = link; }
+            catch (Exception e) { zwiftError = e.Message; if (link != null) link.Stop(); throw; }
+        }
+    }
+    static object ZwiftState()
+    {
+        var z = zwift; return new { on = z != null, name = z == null ? zwiftName : z.Name, apps = z == null ? 0 : z.Apps, error = zwiftError };
     }
 
     static string version = "", instance = "";   // instance: version and options
@@ -152,8 +171,9 @@ public class Program
                 case "/app.js": case "/i18n.js": case "/charts.js": case "/climbs.js": case "/scene.js": case "/editor.js": SendFile(c, path.Substring(1), "text/javascript"); return;
                 case "/routes.json": SendFile(c, "routes.json", "application/json"); return;
                 case "/zwift":
-                    c.Response.Headers["Refresh"] = "1";
-                    Reply(c, 200, "text/plain", zwift == null ? "The Zwift link is off: start the application with Cardgirus-Zwift.cmd" : zwift.Report()); return;
+                    c.Response.Headers["Refresh"] = "1"; var link = zwift;
+                    Reply(c, 200, "text/plain", link != null ? link.Report() : "The Zwift link is off. Turn it on in My data / Mis datos." + (zwiftError == null ? "" : "\r\n" + zwiftError)); return;
+                case "/api/zwift": o = ZwiftState(); break;
                 case "/api/version": Reply(c, 200, "text/plain", version); return;
                 case "/api/instance": Reply(c, 200, "text/plain", instance); return;
                 case "/api/status": o = engine.Status(); break;
@@ -175,7 +195,10 @@ public class Program
             {
                 case "/api/start": engine.Start(json.Deserialize<Workout>(body)); break;
                 case "/api/command": var d = json.Deserialize<Dictionary<string, object>>(body); engine.Command((string)d["action"], d.ContainsKey("value") ? Convert.ToDouble(d["value"]) : 0); break;
-                case "/api/profile": engine.SetProfile(json.Deserialize<Profile>(body)); break;
+                case "/api/profile": var p = json.Deserialize<Profile>(body); p.zwift = engine.Profile.zwift; engine.SetProfile(p); break;
+                case "/api/zwift":
+                    bool on = (bool)json.Deserialize<Dictionary<string, object>>(body)["on"];
+                    TurnZwift(on); engine.SetZwift(on); Reply(c, 200, "application/json", json.Serialize(ZwiftState())); return;
                 case "/api/workout": Reply(c, 200, "application/json", json.Serialize(engine.SaveWorkout(json.Deserialize<Workout>(body)))); return;
                 case "/api/delete": engine.DeleteWorkout((string)json.Deserialize<Dictionary<string, object>>(body)["id"]); break;
                 case "/api/deletesession": engine.DeleteSession((string)json.Deserialize<Dictionary<string, object>>(body)["id"]); break;

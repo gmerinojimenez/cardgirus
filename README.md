@@ -53,8 +53,20 @@ Download the code and double-click `Cardgirus.cmd`. This copy keeps its data in 
 Options: `--sim` (simulated bike), `--com COM4` (fixed port), `--web 8733` (interface port),
 `--data folder`, `--no-browser`.
 
-Experimental: `Cardgirus-Zwift.cmd` offers the bike to Zwift on the local network as a smart trainer
-(`--zwift`, `--zwift-name Name`). See the [test guide](docs/prueba-zwift.md), in Spanish.
+`--zwift` turns on the link with Zwift for that run and `--zwift-name Name` changes the name it shows.
+`Cardgirus-Zwift.cmd` and `Cardgirus-Zwift-sim.cmd` (simulated bike) do it with a double click.
+
+### Zwift (experimental)
+
+Turn on **Conectar con Zwift** / **Connect to Zwift** in *Mis datos* / *My data*, open Zwift and choose *Cardgirus* when
+pairing power, cadence and resistance. Zwift needs its own account and subscription. Keep Cardgirus running: it passes the
+data to Zwift over the local network and sets the brake from the slope or the workout.
+
+It is off by default. While it is on, any device on your local network can connect to the bike and set the brake, so only
+use it at home. Pairing and data have been tested with Zwift and a simulated bike; slopes and ERG only with a test client,
+and nothing yet with a real bike. See the [test guide](docs/prueba-zwift.md), in Spanish.
+
+### Language
 
 To change the language use the "English" / "Español" button in the sidebar or the selector in *Mis datos* / *My data*.
 The choice is saved in the profile.

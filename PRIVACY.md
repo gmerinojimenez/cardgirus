@@ -10,5 +10,9 @@ connection, GitHub receives your IP address. See the
 
 To turn these connections off, create an empty file called `no-updates` in `%LOCALAPPDATA%\Cardgirus`.
 
+If you turn on the link with Zwift, which is off by default, the application announces the bike on your local network and
+sends power, cadence, speed and heart rate to any application on that network that connects to it. What Zwift does with
+them is covered by its own privacy policy. Turn it off in *My data*.
+
 Apart from this, the program will not transfer any information to other networked systems unless specifically requested
 by the user or the person installing or operating it.

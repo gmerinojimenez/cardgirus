@@ -1,11 +1,13 @@
 # Prueba de la Cardgirus con Zwift
 
-Versión experimental, en la rama `zwift-direct-connect`. La aplicación se presenta en la red local como un rodillo
+Función experimental, en la rama `zwift-direct-connect`. Se activa en **Mis datos > Conectar con Zwift** o con los
+lanzadores `Cardgirus-Zwift*.cmd`, que la activan solo para esa ejecución. La aplicación se presenta en la red local como un rodillo
 inteligente (protocolo «Direct Connect» de Wahoo): envía a Zwift vatios, cadencia y pulso, y recibe la pendiente o los
 vatios objetivo para mover el freno.
 
-**Qué queremos averiguar:** si Zwift encuentra la bici, si recibe los datos y si controla el freno. Se ha probado con un
-cliente simulado, pero **todavía no con Zwift, ni en Windows, ni con la bici real**.
+**Qué queremos averiguar:** si Zwift encuentra la bici, si recibe los datos y si controla el freno. En
+Windows 11, con la bici simulada y Zwift en el mismo PC, **A1, A2 y A3 funcionan** (2 de enero de 2027). Las cuestas y el modo
+ERG (A4 a A6) solo se han probado con un cliente de prueba, porque rodar en Zwift exige suscripción. **Falta la bici real.**
 
 ## 1. Preparación
 

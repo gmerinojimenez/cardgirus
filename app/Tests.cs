@@ -98,6 +98,8 @@ public static class Tests
             var odd = new Profile { language = "<x>" }; odd.Validate(); Check(odd.language == "es" && new Profile().language == "es", "Spanish is the default language");
             TestLegacyImport(dir);
             TestZwift(Path.Combine(dir, "zwift"));
+            var s1 = new Engine(new Bike(true, null), Path.Combine(dir, "switch")); Check(!s1.Profile.zwift, "Zwift: off by default");
+            s1.SetZwift(true); Check(new Engine(new Bike(true, null), Path.Combine(dir, "switch")).Profile.zwift, "Zwift: the switch is saved");
             Check(new Workout { name = "x", type = "power", blocks = { new Block { seconds = 60, startPct = 900, endPct = 900 } } }.Error() != null, "rejects 900 % FTP");
         }
         finally { try { Directory.Delete(dir, true); } catch { } }
