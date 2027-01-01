@@ -8,6 +8,6 @@ try {
 } catch {
   if ($env:CARDGIRUS_FALLBACK) { exit 1 }   # the launcher will try the previous version
   Add-Type -AssemblyName System.Windows.Forms
-  [void][System.Windows.Forms.MessageBox]::Show("No se ha podido iniciar / Could not start:`n$_", 'Cardgirus')
+  [void][System.Windows.Forms.MessageBox]::Show("No se ha podido iniciar / Could not start:`n$_", 'Resucicleta')
   exit 1
 }

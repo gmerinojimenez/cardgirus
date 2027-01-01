@@ -1,8 +1,11 @@
-# Cardgirus
+# Resucicleta
+
+*Resucitar* + *bicicleta*: bringing old exercise bikes back to life.
 
 Training application for old Cardgirus exercise bikes connected through a serial port, on Windows 10/11.
 It is an independent replacement for the original program, which was discontinued years ago. The original software
-is not included and this project is not affiliated with its makers.
+is not included and this project is not affiliated with its makers. Cardgirus is the name of the bikes; up to version
+1.0.1 this application was called that too.
 
 The interface is in Spanish by default and can be switched to English.
 
@@ -18,14 +21,14 @@ The interface is in Spanish by default and can be switched to English.
 
 ### Install
 
-Download [Cardgirus-Setup.exe](https://github.com/gmerinojimenez/cardgirus/releases/download/setup-v1.0.0/Cardgirus-Setup.exe)
+Download [Resucicleta-Setup.exe](https://github.com/gmerinojimenez/resucicleta/releases/download/setup-v1.1.0/Resucicleta-Setup.exe)
 and double-click it. Administrator rights are not needed.
 
 It is not signed yet, so Windows may warn about it or block it. In that case, open PowerShell from the Start menu, paste
 this line and press Enter. It does the same:
 
 ```powershell
-irm https://github.com/gmerinojimenez/cardgirus/releases/latest/download/install.ps1 | iex
+irm https://github.com/gmerinojimenez/resucicleta/releases/latest/download/install.ps1 | iex
 ```
 
 Both create shortcuts on the desktop and in the Start menu. If Windows does not do it by itself, install also the CH340
@@ -35,11 +38,13 @@ Every time it starts, the application looks for a new version on GitHub and down
 the next start. If a new version does not start, the previous one is used. Without internet it works as usual. To turn
 updates off, create an empty file called `no-updates` in the folder below.
 
-Everything is in `%LOCALAPPDATA%\Cardgirus`; your profile and sessions are in its `data` folder, which updates never touch.
+Everything is in `%LOCALAPPDATA%\Resucicleta`; your profile and sessions are in its `data` folder, which updates never touch.
 `update.log` appears there if the last update check failed. To uninstall, close the application and delete that folder
 (copy `data` first if you want to keep it) and the two shortcuts.
 
-**If you already used Cardgirus from a folder**, get the latest source in that folder and run this from it instead. The
+If you installed it when it was called Cardgirus, it updates itself and stays in `%LOCALAPPDATA%\Cardgirus`, with your data.
+
+**If you already used it from a folder**, get the latest source in that folder and run this from it instead. The
 installation starts with a copy of its `data`, unless it already has its own:
 
 ```powershell
@@ -48,7 +53,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File app\install.ps1
 
 ### Run from source
 
-Download the code and double-click `Cardgirus.cmd`. This copy keeps its data in its own folder and does not update itself.
+Download the code and double-click `Resucicleta.cmd`. This copy keeps its data in its own folder and does not update itself.
 
 Options: `--sim` (simulated bike), `--com COM4` (fixed port), `--web 8733` (interface port),
 `--data folder`, `--no-browser`.
@@ -72,7 +77,7 @@ The choice is saved in the profile.
 |---|---|
 | `app/` | The application: `Bike.cs` (protocol and brake), `Engine.cs` (workouts), `LegacyData.cs` (import of old data), `Program.cs` (local server), `index.html`, `styles.css`, `i18n.js` (texts), `app.js`, `charts.js`, `climbs.js` (climbs and KOMs), `scene.js` and `editor.js` (interface), `routes.json` (routes), `install.ps1` (installer and updater), `launcher.ps1` (starts the installed version), `Tests.cs` and `fixtures/` (synthetic recordings for the tests) |
 | `docs/` | Screenshots for this README |
-| `setup/` | `Cardgirus-Setup.exe`, which runs `app/install.ps1` with a double click |
+| `setup/` | `Resucicleta-Setup.exe`, which runs `app/install.ps1` with a double click |
 | `tools/` | Serial port capture, route generation and release packaging tools |
 | `data/` | Profile, own workouts and saved sessions. Created on first run, ignored by git |
 | `captures/` | Serial port recordings made with `tools/record.ps1`. Ignored by git |
@@ -127,7 +132,7 @@ git tag v1.2.0
 git push origin v1.2.0
 ```
 
-`Cardgirus-Setup.exe` always installs the latest version, so it is published separately, with a tag such as `setup-v1.0.0`,
+`Resucicleta-Setup.exe` always installs the latest version, so it is published separately, with a tag such as `setup-v1.1.0`,
 and only when the installer itself changes. Its version is in the download link of this README.
 
 ## Code signing policy

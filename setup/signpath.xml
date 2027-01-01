@@ -5,7 +5,7 @@
     <parameter name="version" required="true" />
   </parameters>
   <zip-file>
-    <pe-file path="Cardgirus-Setup.exe" product-name="Cardgirus" product-version="${version}">
+    <pe-file path="Resucicleta-Setup.exe" product-name="Resucicleta" product-version="${version}">
       <authenticode-sign />
     </pe-file>
   </zip-file>

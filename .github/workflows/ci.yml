@@ -44,4 +44,4 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME dist/cardgirus.zip dist/install.ps1 --repo $env:GITHUB_REPOSITORY --verify-tag --generate-notes
+        run: gh release create $env:GITHUB_REF_NAME dist/resucicleta.zip dist/cardgirus.zip dist/install.ps1 --repo $env:GITHUB_REPOSITORY --verify-tag --generate-notes

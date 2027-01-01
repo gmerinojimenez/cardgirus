@@ -8,7 +8,7 @@ $versions = @(Get-ChildItem -LiteralPath "$PSScriptRoot\versions" -Directory -Er
   Sort-Object { [version]$_.Name } -Descending | ForEach-Object { $_.FullName })
 if (-not $versions) {
   Add-Type -AssemblyName System.Windows.Forms
-  [void][System.Windows.Forms.MessageBox]::Show("Vuelve a instalar la aplicacion / Please install the application again.", 'Cardgirus')
+  [void][System.Windows.Forms.MessageBox]::Show("Vuelve a instalar la aplicacion / Please install the application again.", 'Resucicleta')
   exit 1
 }
 
