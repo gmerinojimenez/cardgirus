@@ -12,6 +12,7 @@ public class Profile
     public double ftp = 180, maxHeartRate = 180, weight = 75, bikeWeight = 8, wheel = 2100;   // circumference in mm
     public string language = "es";                                                   // es | en
     public bool invertChainring = false, invertSprocket = false;
+    public bool zwift = false;                                                          // offer the bike to Zwift; changed with SetZwift
     public int[] chainrings = { 34, 50 };                                               // smallest to largest
     public int[] sprockets = { 36, 32, 28, 25, 23, 21, 19, 17, 15, 14, 13, 12, 11 };   // largest to smallest: 36 and 32 for ramps like those on the Angliru
     public void Validate()
@@ -66,6 +67,9 @@ public class Session
     public List<Sample> samples = new List<Sample>();
 }
 
+// What the bike is doing right now, for other applications. Speed in km/h.
+public class Reading { public int Power, Level; public double Rpm, Speed; public double? HeartRate; public bool Connected; }
+
 public class Engine
 {
     readonly object gate = new object();
@@ -77,7 +81,7 @@ public class Engine
     Workout act; Session session; bool paused, finished; string notice = "";
     double seconds, dist, speed, asc, intensity = 1, freeGradient, target, tHr, noHrTime, power, smoothPower, levelF; int chainring, sprocket;
     double sumPower, sumRpm, nR, sumHr, nP; int lastSample; readonly List<double> w30 = new List<double>(); double sumN4; int nN4;
-    double acW, acR, acT;
+    double acW, acR, acT; double? externalPower;   // watts ordered by another application during a free ride
 
     public Engine(Bike b, string folder)
     {
@@ -170,6 +174,11 @@ public class Engine
                 speed = Math.Min(speed, 25);
                 wanted = rpm > 0 ? Brake.Level(demand, rpm) : 0;
                 target = 0;
+                if (act.type == "free" && externalPower != null)
+                {
+                    target = externalPower.Value;
+                    wanted = Brake.Level(rpm < 50 ? target * rpm / 50 : target, rpm);
+                }
             }
             else
             {
@@ -276,6 +285,23 @@ public class Engine
         }
     }
 
+    // Control from another application (Zwift). It only has effect during a free ride.
+    public bool ExternalStart(string name)
+    {
+        lock (gate) { if (act != null) return false; Start(new Workout { name = name, type = "free" }); return true; }
+    }
+    public void ExternalGradient(double grade) { lock (gate) { externalPower = null; freeGradient = Math.Max(-10, Math.Min(20, grade)); } }
+    public void ExternalPower(double watts) { lock (gate) { externalPower = Math.Max(0, Math.Min(600, watts)); } }
+    public void ExternalRelease() { lock (gate) { externalPower = null; freeGradient = 0; } }
+    public Reading Live()
+    {
+        lock (gate)
+        {
+            double rpm = bike.Rpm;
+            return new Reading { Power = rpm < 5 ? 0 : (int)Math.Round(smoothPower), Rpm = rpm, Speed = speed * 3.6, HeartRate = bike.HeartRate, Level = bike.Level, Connected = bike.Connected };
+        }
+    }
+
     public void Command(string action, double value)
     {
         lock (gate)
@@ -343,6 +369,7 @@ public class Engine
             Save("profile.json", p); Profile = p; chainring = pl; sprocket = pi;
         }
     }
+    public void SetZwift(bool on) { lock (gate) { Profile.zwift = on; Save("profile.json", Profile); } }
     public Workout SaveWorkout(Workout e)
     {
         string err = e.Error(); if (err != null) throw new ArgumentException(err);

@@ -22,17 +22,22 @@ The interface is in Spanish by default and can be switched to English.
 
 ### Install
 
-Open PowerShell from the Start menu, paste this line and press Enter. Administrator rights are not needed:
+Download [Cardgirus-Setup.exe](https://github.com/gmerinojimenez/cardgirus/releases/download/setup-v1.0.0/Cardgirus-Setup.exe)
+and double-click it. Administrator rights are not needed.
+
+It is not signed yet, so Windows may warn about it or block it. In that case, open PowerShell from the Start menu, paste
+this line and press Enter. It does the same:
 
 ```powershell
 irm https://github.com/gmerinojimenez/cardgirus/releases/latest/download/install.ps1 | iex
 ```
 
-It creates shortcuts on the desktop and in the Start menu. If Windows does not do it by itself, install also the CH340
+Both create shortcuts on the desktop and in the Start menu. If Windows does not do it by itself, install also the CH340
 driver for the USB-serial adapter. The application looks for the bike on the available ports.
 
 Every time it starts, the application looks for a new version on GitHub and downloads it in the background; it is used on
-the next start. If a new version does not start, the previous one is used. Without internet it works as usual.
+the next start. If a new version does not start, the previous one is used. Without internet it works as usual. To turn
+updates off, create an empty file called `no-updates` in the folder below.
 
 Everything is in `%LOCALAPPDATA%\Cardgirus`; your profile and sessions are in its `data` folder, which updates never touch.
 `update.log` appears there if the last update check failed. To uninstall, close the application and delete that folder
@@ -51,6 +56,21 @@ Download the code and double-click `Cardgirus.cmd`. This copy keeps its data in 
 
 Options: `--sim` (simulated bike), `--com COM4` (fixed port), `--web 8733` (interface port),
 `--data folder`, `--no-browser`.
+
+`--zwift` turns on the link with Zwift for that run and `--zwift-name Name` changes the name it shows.
+`Cardgirus-Zwift.cmd` and `Cardgirus-Zwift-sim.cmd` (simulated bike) do it with a double click.
+
+### Zwift (experimental)
+
+Turn on **Conectar con Zwift** / **Connect to Zwift** in *Mis datos* / *My data*, open Zwift and choose *Cardgirus* when
+pairing power, cadence and resistance. Zwift needs its own account and subscription. Keep Cardgirus running: it passes the
+data to Zwift over the local network and sets the brake from the slope or the workout.
+
+It is off by default. While it is on, any device on your local network can connect to the bike and set the brake, so only
+use it at home. Pairing and data have been tested with Zwift and a simulated bike; slopes and ERG only with a test client,
+and nothing yet with a real bike. See the [test guide](docs/prueba-zwift.md), in Spanish.
+
+### Language
 
 To change the language use the "English" / "Español" button in the sidebar or the selector in *Mis datos* / *My data*.
 The choice is saved in the profile.
@@ -83,8 +103,9 @@ Trees, houses and roadside items are generic models, not copies of the real ones
 
 | Folder | Contents |
 |---|---|
-| `app/` | The application: `Bike.cs` (protocol and brake), `Engine.cs` (workouts), `LegacyData.cs` (import of old data), `Program.cs` (local server), `index.html`, `styles.css`, `i18n.js` (texts), `app.js`, `charts.js`, `climbs.js` (climbs and KOMs), `scene.js` and `editor.js` (interface), `viewer3d.js`, `world3d.js` and `props3d.js` (3D view), `three.*.js` ([three.js](https://threejs.org) r188, MIT), `tracks.json` (road geometry for the 3D view), `routes.json` (routes), `install.ps1` (installer and updater), `launcher.ps1` (starts the installed version), `Tests.cs` and `fixtures/` (synthetic recordings for the tests) |
+| `app/` | The application: `Bike.cs` (protocol and brake), `Engine.cs` (workouts), `LegacyData.cs` (import of old data), `Zwift.cs` (link with Zwift), `Program.cs` (local server), `index.html`, `styles.css`, `i18n.js` (texts), `app.js`, `charts.js`, `climbs.js` (climbs and KOMs), `scene.js` and `editor.js` (interface), `viewer3d.js`, `world3d.js` and `props3d.js` (3D view), `three.*.js` ([three.js](https://threejs.org) r188, MIT), `tracks.json` (road geometry for the 3D view), `routes.json` (routes), `install.ps1` (installer and updater), `launcher.ps1` (starts the installed version), `Tests.cs` and `fixtures/` (synthetic recordings for the tests) |
 | `docs/` | Screenshots for this README |
+| `setup/` | `Cardgirus-Setup.exe`, which runs `app/install.ps1` with a double click |
 | `tools/` | Serial port capture, route generation and release packaging tools |
 | `data/` | Profile, own workouts and saved sessions. Created on first run, ignored by git |
 | `captures/` | Serial port recordings made with `tools/record.ps1`. Ignored by git |
@@ -138,6 +159,13 @@ download it the next time they start:
 git tag v1.2.0
 git push origin v1.2.0
 ```
+
+`Cardgirus-Setup.exe` always installs the latest version, so it is published separately, with a tag such as `setup-v1.0.0`,
+and only when the installer itself changes. Its version is in the download link of this README.
+
+## Code signing policy
+
+See the [code signing policy](CODE_SIGNING.md) and the [privacy policy](PRIVACY.md).
 
 ## Route data
 
