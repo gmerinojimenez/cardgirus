@@ -8,6 +8,10 @@ The interface is in Spanish by default and can be switched to English.
 
 ![Climbing the Puerto de la Morcuera: animated scene, gap to the personal KOM, power, heart rate, cadence, profile with the KOM of each summit and map](docs/live-route.png)
 
+![3D view climbing Alpe d'Huez: the cyclist on the real road and terrain, with power, heart rate, cadence, speed, gradient, minimap and profile on top](docs/3d-view.jpg)
+
+*3D view of the routes (proof of concept).*
+
 | Real routes | Workout editor |
 |---|---|
 | ![List of real routes with their profiles](docs/routes.png) | ![Visual workout editor with draggable blocks](docs/editor.png) |
@@ -73,6 +77,7 @@ The choice is saved in the profile.
 
 - **Free ride**, **by power**, **by heart rate** and **routes** (your own profile or a GPX file).
 - Twelve real routes (Casa de Campo, Alpe d'Huez, Angliru, Morcuera, a Bustarviejo loop…) in `app/routes.json`.
+- **3D view** of the routes (proof of concept), see [below](#3d-view).
 - Visual editors for workouts (draggable blocks) and routes; GPX import with elevation.
 - TSS, IF and normalized power (TrainingPeaks definition), zones, fitness, fatigue and form.
 - Personal KOMs: the climbs of every route are detected from its profile, and each summit and the whole route keep your best time.
@@ -81,11 +86,24 @@ The choice is saved in the profile.
 - Configurable gearing: chainrings, sprockets and wheel.
 - History with charts and TCX export.
 
+### 3D view
+
+Ride a route through its real landscape: terrain, aerial photos, woods, buildings and the bends of the road come from public map services (see [Route data](#route-data)).
+
+- **Preview**: open a route and press *Vista 3D* / *3D view*. It rides by itself at ×1, ×4 or ×15; tap the profile to jump to a point.
+  Power and speed are estimates at 75 % of your FTP, and there is no heart rate.
+- **Live**: press the same button during a route. The figures are those of the bike, with the gap to your KOM.
+- Press `C` to change the camera (behind, close, rider, drone, TV), drag to look around, use the wheel to zoom and `Esc` to leave.
+
+It needs internet and a graphics card with WebGL 2. The quality drops by itself if the card is slow. On a computer with two graphics
+cards, Windows may give the browser the slow one: choose the other for Edge in *Settings > System > Display > Graphics*.
+Trees, houses and roadside items are generic models, not copies of the real ones.
+
 ## Folders
 
 | Folder | Contents |
 |---|---|
-| `app/` | The application: `Bike.cs` (protocol and brake), `Engine.cs` (workouts), `LegacyData.cs` (import of old data), `Zwift.cs` (link with Zwift), `Program.cs` (local server), `index.html`, `styles.css`, `i18n.js` (texts), `app.js`, `charts.js`, `climbs.js` (climbs and KOMs), `scene.js` and `editor.js` (interface), `routes.json` (routes), `install.ps1` (installer and updater), `launcher.ps1` (starts the installed version), `Tests.cs` and `fixtures/` (synthetic recordings for the tests) |
+| `app/` | The application: `Bike.cs` (protocol and brake), `Engine.cs` (workouts), `LegacyData.cs` (import of old data), `Zwift.cs` (link with Zwift), `Program.cs` (local server), `index.html`, `styles.css`, `i18n.js` (texts), `app.js`, `charts.js`, `climbs.js` (climbs and KOMs), `scene.js` and `editor.js` (interface), `viewer3d.js`, `world3d.js` and `props3d.js` (3D view), `three.*.js` ([three.js](https://threejs.org) r188, MIT), `tracks.json` (road geometry for the 3D view), `routes.json` (routes), `install.ps1` (installer and updater), `launcher.ps1` (starts the installed version), `Tests.cs` and `fixtures/` (synthetic recordings for the tests) |
 | `docs/` | Screenshots for this README |
 | `setup/` | `Cardgirus-Setup.exe`, which runs `app/install.ps1` with a double click |
 | `tools/` | Serial port capture, route generation and release packaging tools |
@@ -152,8 +170,13 @@ See the [code signing policy](CODE_SIGNING.md) and the [privacy policy](PRIVACY.
 ## Route data
 
 Routes © OpenStreetMap contributors (ODbL). Elevation: EU-DEM, Copernicus. Generated with `tools/routes.ps1` and `tools/elevations.ps1`.
+The road geometry in `app/tracks.json` has the same source and is generated with `tools/tracks.ps1`.
+
+The 3D view downloads, only while it is open, the area around the route: elevation from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/),
+map from [OpenFreeMap](https://openfreemap.org) (© OpenStreetMap contributors) and aerial photos from PNOA (Spain, CC-BY 4.0 scne.es), IGN (France) or
+Esri World Imagery (elsewhere). Those services can therefore see which area you are viewing, also for your own GPX files.
 
 ## License
 
-The code is released under the [MIT License](LICENSE). The route data in `app/routes.json` comes from OpenStreetMap and
+The code is released under the [MIT License](LICENSE). The route data in `app/routes.json` and `app/tracks.json` comes from OpenStreetMap and
 is available under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/).
