@@ -6,13 +6,13 @@ is not included and this project is not affiliated with its makers.
 
 The interface is in Spanish by default and can be switched to English.
 
-![Riding the Alpe d'Huez route: animated scene, power, heart rate, cadence, profile and map](docs/live-route.png)
+![Climbing the Puerto de la Morcuera: animated scene, gap to the personal KOM, power, heart rate, cadence, profile with the KOM of each summit and map](docs/live-route.png)
 
 | Real routes | Workout editor |
 |---|---|
 | ![List of real routes with their profiles](docs/routes.png) | ![Visual workout editor with draggable blocks](docs/editor.png) |
 
-*Screenshots taken with the simulated bike (`--sim`).*
+*Screenshots taken with simulated data.*
 
 ## Usage
 
