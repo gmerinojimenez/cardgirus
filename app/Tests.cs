@@ -3,6 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.Sockets;
+using System.Threading;
 
 public static class Tests
 {
@@ -95,6 +97,7 @@ public static class Tests
             m.SetProfile(new Profile { language = "en" }); Check(new Engine(b, dir).Profile.language == "en", "the language is saved");
             var odd = new Profile { language = "<x>" }; odd.Validate(); Check(odd.language == "es" && new Profile().language == "es", "Spanish is the default language");
             TestLegacyImport(dir);
+            TestZwift(Path.Combine(dir, "zwift"));
             Check(new Workout { name = "x", type = "power", blocks = { new Block { seconds = 60, startPct = 900, endPct = 900 } } }.Error() != null, "rejects 900 % FTP");
         }
         finally { try { Directory.Delete(dir, true); } catch { } }
@@ -113,6 +116,60 @@ public static class Tests
         var s = ((List<Session>)m.History()).Single(); Check(s.type == "power" && s.seconds == 55 && s.normPower == 97 && s.avgHeartRate == 92 && m.ReadSession(s.id).Contains("\"samples\":[{\"t\":1"), "legacy sessions imported");
         File.WriteAllText(Path.Combine(dir, "profile.json"), "{\"ftp\":300}"); LegacyData.Import(old, dir);
         Check(new Engine(new Bike(true, null), dir).Profile.ftp == 300 && File.Exists(Path.Combine(old, "perfil.json")), "existing data is never overwritten");
+    }
+    // Plays the part of Zwift against the real TCP link, without announcing it on the network.
+    static void TestZwift(string dir)
+    {
+        const int port = 36899; var b = new Bike(true, null) { Rpm = 85, HeartRate = 140 }; var m = new Engine(b, dir); var link = new ZwiftLink(m, dir, "Test", port); link.Start(false);
+        try
+        {
+            using (var tcp = new TcpClient("127.0.0.1", port))
+            {
+                var s = tcp.GetStream(); s.ReadTimeout = 3000; var buffer = new List<byte>(); byte seq = 0; var pushed = new List<DirectMessage>();
+                Func<DirectMessage> next = () =>
+                {
+                    DirectMessage x; var d = new byte[512];
+                    while ((x = DirectMessage.Take(buffer)) == null) { int n = s.Read(d, 0, d.Length); if (n == 0) throw new IOException("closed"); buffer.AddRange(d.Take(n)); }
+                    return x;
+                };
+                Func<int, int, byte[], DirectMessage> ask = (id, uuid, data) =>
+                {
+                    var q = new DirectMessage { Id = (byte)id, Sequence = ++seq, Body = uuid == 0 ? new byte[0] : DirectMessage.Uuid(uuid).Concat(data).ToArray() }.Encode();
+                    s.Write(q, 0, 3); s.Flush(); Thread.Sleep(20); s.Write(q, 3, q.Length - 3);   // split, as TCP may do
+                    DirectMessage r; while ((r = next()).Id == DirectMessage.Notification) pushed.Add(r);
+                    if (r.Sequence != seq) throw new IOException("wrong sequence"); return r;
+                };
+                Func<int, byte[]> wait = uuid =>
+                {
+                    for (; ; )
+                    {
+                        var x = pushed.FirstOrDefault(y => DirectMessage.ShortUuid(y.Body) == uuid); if (x != null) { pushed.Remove(x); return x.Body.Skip(16).ToArray(); }
+                        x = next(); if (x.Id == DirectMessage.Notification) pushed.Add(x);
+                    }
+                };
+                var none = new byte[0];
+                Check(ask(1, 0, none).Body.Length == 32, "Zwift: two services");
+                var l = ask(2, 0x1826, none); Check(l.Code == 0 && l.Body.Length == 16 + 6 * 17, "Zwift: trainer characteristics");
+                Check(ask(2, 0x180A, none).Code == 3 && ask(3, 0x2A00, none).Code == 4 && ask(3, 0x2AD2, none).Code == 5 && ask(9, 0, none).Code == 1, "Zwift: unknown requests rejected");
+                Check(ask(3, 0x2ACC, none).Body.Length == 24, "Zwift: features");
+                ask(4, 0x2AD9, new byte[] { 0 }); Check(BitConverter.ToString(wait(0x2AD9)) == "80-00-01", "Zwift: control granted without a subscription");
+                Check(!(bool)E(m)["active"], "Zwift: pairing alone does not start a ride");
+                ask(4, 0x2AD9, new byte[] { 0x11, 0, 0, 0xF4, 0x01, 40, 51 }); wait(0x2AD9); var e = E(m);
+                Check((bool)e["active"] && (double)e["gradient"] == 5, "Zwift: slope of 5 % starts a free ride"); Run(m, b, 20); int climb = b.Level;
+                ask(4, 0x2AD9, new byte[] { 0x11, 0, 0, 0x0C, 0xFE, 40, 51 }); wait(0x2AD9); Check((double)E(m)["gradient"] == -5, "Zwift: negative slope"); Run(m, b, 20); Check(b.Level < climb, "Zwift: the brake eases off downhill (" + climb + " -> " + b.Level + ")");
+                ask(4, 0x2AD9, new byte[] { 5, 180, 0 }); wait(0x2AD9); Run(m, b, 20); Check(Math.Abs(W(b) - 180) < 6, "Zwift: ERG 180 W, brake " + W(b).ToString("0") + " W");
+                ask(4, 0x2AD9, new byte[] { 0x11, 0 }); Check(wait(0x2AD9)[2] == 3, "Zwift: incomplete order rejected"); ask(4, 0x2AD9, new byte[] { 4, 10 }); Check(wait(0x2AD9)[2] == 2, "Zwift: unsupported order rejected");
+                ask(5, 0x2AD2, new byte[] { 1 }); ask(5, 0x2A63, new byte[] { 1 });
+                var d1 = wait(0x2AD2); Check(d1.Length == 9 && BitConverter.ToUInt16(d1, 4) == 170 && Math.Abs(BitConverter.ToInt16(d1, 6) - 180) < 6 && d1[8] == 140, "Zwift: receives " + BitConverter.ToInt16(d1, 6) + " W, " + d1[4] / 2 + " rpm and " + d1[8] + " bpm");
+                byte[] p0 = wait(0x2A63), p1 = p0; for (int i = 0; i < 12; i++) p1 = wait(0x2A63);
+                double rpm = (ushort)(BitConverter.ToUInt16(p1, 4) - BitConverter.ToUInt16(p0, 4)) * 60 * 1024.0 / (ushort)(BitConverter.ToUInt16(p1, 6) - BitConverter.ToUInt16(p0, 6));
+                Check(Math.Abs(rpm - 85) < 3, "Zwift: cadence from crank turns " + rpm.ToString("0.0"));
+            }
+            for (int i = 0; i < 50 && (double)E(m)["gradient"] != 0 | (double)E(m)["target"] != 0; i++) { Thread.Sleep(50); Run(m, b, 1); }
+            Check((double)E(m)["target"] == 0 && (bool)E(m)["active"], "Zwift: closing it releases the target and keeps the ride");
+            m.Command("close", 0);
+        }
+        finally { link.Stop(); }
     }
     static double W(Bike b) { return Brake.Watts(b.Level, b.Rpm); }
     static Dictionary<string, object> E(Engine m) { return (Dictionary<string, object>)m.Status(); }

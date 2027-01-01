@@ -22,6 +22,9 @@ for the USB-serial adapter. The application looks for the bike on the available 
 Options: `--sim` (simulated bike), `--com COM4` (fixed port), `--web 8733` (interface port),
 `--data folder`, `--no-browser`.
 
+Experimental: `Cardgirus-Zwift.cmd` offers the bike to Zwift on the local network as a smart trainer
+(`--zwift`, `--zwift-name Name`). See the [test guide](docs/prueba-zwift.md), in Spanish.
+
 To change the language use the "English" / "Español" button in the sidebar or the selector in *Mis datos* / *My data*.
 The choice is saved in the profile.
 
@@ -39,7 +42,7 @@ The choice is saved in the profile.
 
 | Folder | Contents |
 |---|---|
-| `app/` | The application: `Bike.cs` (protocol and brake), `Engine.cs` (workouts), `LegacyData.cs` (import of old data), `Program.cs` (local server), `index.html`, `styles.css`, `i18n.js` (texts), `app.js`, `charts.js`, `climbs.js` (climbs and KOMs), `scene.js` and `editor.js` (interface), `routes.json` (routes), `Tests.cs` and `fixtures/` (synthetic recordings for the tests) |
+| `app/` | The application: `Bike.cs` (protocol and brake), `Engine.cs` (workouts), `LegacyData.cs` (import of old data), `Zwift.cs` (link with Zwift), `Program.cs` (local server), `index.html`, `styles.css`, `i18n.js` (texts), `app.js`, `charts.js`, `climbs.js` (climbs and KOMs), `scene.js` and `editor.js` (interface), `routes.json` (routes), `Tests.cs` and `fixtures/` (synthetic recordings for the tests) |
 | `docs/` | Screenshots for this README |
 | `tools/` | Serial port capture and route generation tools |
 | `data/` | Profile, own workouts and saved sessions. Created on first run, ignored by git |

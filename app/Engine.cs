@@ -66,6 +66,9 @@ public class Session
     public List<Sample> samples = new List<Sample>();
 }
 
+// What the bike is doing right now, for other applications. Speed in km/h.
+public class Reading { public int Power, Level; public double Rpm, Speed; public double? HeartRate; public bool Connected; }
+
 public class Engine
 {
     readonly object gate = new object();
@@ -77,7 +80,7 @@ public class Engine
     Workout act; Session session; bool paused, finished; string notice = "";
     double seconds, dist, speed, asc, intensity = 1, freeGradient, target, tHr, noHrTime, power, smoothPower, levelF; int chainring, sprocket;
     double sumPower, sumRpm, nR, sumHr, nP; int lastSample; readonly List<double> w30 = new List<double>(); double sumN4; int nN4;
-    double acW, acR, acT;
+    double acW, acR, acT; double? externalPower;   // watts ordered by another application during a free ride
 
     public Engine(Bike b, string folder)
     {
@@ -170,6 +173,11 @@ public class Engine
                 speed = Math.Min(speed, 25);
                 wanted = rpm > 0 ? Brake.Level(demand, rpm) : 0;
                 target = 0;
+                if (act.type == "free" && externalPower != null)
+                {
+                    target = externalPower.Value;
+                    wanted = Brake.Level(rpm < 50 ? target * rpm / 50 : target, rpm);
+                }
             }
             else
             {
@@ -273,6 +281,23 @@ public class Engine
             sumPower = sumRpm = nR = sumHr = nP = sumN4 = acW = acR = acT = 0; nN4 = lastSample = 0; w30.Clear();
             var now = DateTime.Now;
             session = new Session { id = now.ToString("yyyyMMdd-HHmmss"), name = e.name, type = e.type, startKm = e.startKm, startedAt = now.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ") };
+        }
+    }
+
+    // Control from another application (Zwift). It only has effect during a free ride.
+    public bool ExternalStart(string name)
+    {
+        lock (gate) { if (act != null) return false; Start(new Workout { name = name, type = "free" }); return true; }
+    }
+    public void ExternalGradient(double grade) { lock (gate) { externalPower = null; freeGradient = Math.Max(-10, Math.Min(20, grade)); } }
+    public void ExternalPower(double watts) { lock (gate) { externalPower = Math.Max(0, Math.Min(600, watts)); } }
+    public void ExternalRelease() { lock (gate) { externalPower = null; freeGradient = 0; } }
+    public Reading Live()
+    {
+        lock (gate)
+        {
+            double rpm = bike.Rpm;
+            return new Reading { Power = rpm < 5 ? 0 : (int)Math.Round(smoothPower), Rpm = rpm, Speed = speed * 3.6, HeartRate = bike.HeartRate, Level = bike.Level, Connected = bike.Connected };
         }
     }
 

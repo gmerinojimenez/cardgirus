@@ -12,17 +12,19 @@ using System.Windows.Forms;
 
 public class Program
 {
-    static Engine engine; static Bike bike; static int webPort = 8733; static bool simulated; static string appFolder;
+    static Engine engine; static Bike bike; static ZwiftLink zwift; static int webPort = 8733; static bool simulated; static string appFolder;
     static readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 64000000 };
 
     [STAThread]
     public static int Main(string[] args)
     {
-        string com = null, dataDir = null, folder = "."; bool openBrowser = true; double speedup = 1;
+        string com = null, dataDir = null, folder = "."; bool openBrowser = true, useZwift = false; double speedup = 1; string zwiftName = "Cardgirus";
         for (int i = 0; i < args.Length; i++)
         {
             if (args[i] == "--sim") simulated = true;
             else if (args[i] == "--no-browser") openBrowser = false;
+            else if (args[i] == "--zwift") useZwift = true;
+            else if (i + 1 < args.Length && args[i] == "--zwift-name") zwiftName = args[++i];
             else if (i + 1 < args.Length && args[i] == "--com") com = args[++i];
             else if (i + 1 < args.Length && args[i] == "--web") webPort = int.Parse(args[++i]);
             else if (i + 1 < args.Length && args[i] == "--data") dataDir = args[++i];
@@ -32,7 +34,7 @@ public class Program
         bool first;
         using (var mutex = new Mutex(true, "CardgirusApp" + webPort, out first))
         {
-            version = Version(folder);
+            version = Version(folder) + (useZwift ? "-zwift-" + zwiftName : "") + (simulated ? "-sim" : "");   // other options: take the place of the running instance
             if (!first && !TakeOver(mutex)) { if (openBrowser) OpenBrowser(); return 0; }
             try
             {
@@ -42,6 +44,7 @@ public class Program
                 }
                 appFolder = folder;
                 bike = new Bike(simulated, com); bike.Speedup = simulated ? speedup : 1; engine = new Engine(bike, dataDir);
+                if (useZwift) { zwift = new ZwiftLink(engine, dataDir, zwiftName, ZwiftLink.DefaultPort); zwift.Start(true); }
                 var web = new HttpListener(); web.Prefixes.Add("http://localhost:" + webPort + "/"); web.Start();
                 new Thread(() => Serve(web)) { IsBackground = true }.Start();
             }
@@ -63,6 +66,7 @@ public class Program
                 Application.Run();
                 icon.Visible = false;
             }
+            if (zwift != null) zwift.Stop();
             engine.Close(); bike.Stop();   // saves the session and releases the brake
         }
         return 0;
@@ -139,6 +143,9 @@ public class Program
                 case "/styles.css": SendFile(c, "styles.css", "text/css"); return;
                 case "/app.js": case "/i18n.js": case "/charts.js": case "/climbs.js": case "/scene.js": case "/editor.js": SendFile(c, path.Substring(1), "text/javascript"); return;
                 case "/routes.json": SendFile(c, "routes.json", "application/json"); return;
+                case "/zwift":
+                    c.Response.Headers["Refresh"] = "1";
+                    Reply(c, 200, "text/plain", zwift == null ? "The Zwift link is off: start the application with Cardgirus-Zwift.cmd" : zwift.Report()); return;
                 case "/api/version": Reply(c, 200, "text/plain", version); return;
                 case "/api/status": o = engine.Status(); break;
                 case "/api/samples": int since; int.TryParse(r.QueryString["since"], out since); o = engine.Samples(since); break;
