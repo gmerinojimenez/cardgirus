@@ -65,13 +65,14 @@ public static class Tests
             Check(hr > 122 && hr < 140, "heart rate: zone 126-135, settles at " + hr.ToString("0"));
             b.HeartRate = 185; Run(m, b, 5); Check(W(b) < 90, "maximum heart rate: eases off to " + W(b).ToString("0") + " W"); m.Command("close", 0);
             // Route
-            m.Start(new Workout { name = "t", type = "route", points = { new RoutePoint { km = 0, alt = 100 }, new RoutePoint { km = 1, alt = 100 }, new RoutePoint { km = 2, alt = 180 }, new RoutePoint { km = 2.5, alt = 150 } } });
+            m.Start(new Workout { name = "t", type = "route", startKm = 3.5, points = { new RoutePoint { km = 0, alt = 100 }, new RoutePoint { km = 1, alt = 100 }, new RoutePoint { km = 2, alt = 180 }, new RoutePoint { km = 2.5, alt = 150 } } });
             b.HeartRate = null; Run(m, b, 60); int flat = b.Level; e = E(m); double v1 = (double)e["speed"];
             while ((double)E(m)["km"] < 1.4) Run(m, b, 1);
             Check(b.Level > flat, "route: the brake goes from " + flat + " (flat) to " + b.Level + " (8 %)"); Check(v1 > 15 && v1 < 40, "speed on the flat " + v1.ToString("0.0") + " km/h");
             int before = b.Level; m.Command("button", 3); m.Command("button", 3); Run(m, b, 5); Check(b.Level > before || before == 255, "harder sprocket: setting " + before + " -> " + b.Level);
             for (int i = 0; i < 900 && !(bool)E(m)["finished"]; i++) Run(m, b, 1);
             e = E(m); Check((bool)e["finished"] && Math.Abs((double)e["km"] - 2.5) < 0.01, "the route ends at the finish line"); Check(Math.Abs((double)e["climb"] - 80) < 1, "climbed " + ((double)e["climb"]).ToString("0") + " m");
+            Check(m.ReadSession((string)e["session"]).Contains("\"startKm\":3.5"), "the starting point is saved with the session");
             Check(((System.Collections.IEnumerable)m.History()).Cast<object>().Count() >= 1, "readable history");
             // Custom gearing: same pedalling, speed depends on the gear; the lists are sorted and cleaned
             m.Command("close", 0); m.SetProfile(new Profile { ftp = 200, chainrings = new[] { 52, 36, 3, 36 }, sprockets = new[] { 11, 30, 20, 99 }, wheel = 2000 });

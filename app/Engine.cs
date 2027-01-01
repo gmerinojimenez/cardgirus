@@ -30,6 +30,7 @@ public class RoutePoint { public double km; public double alt; public double? la
 public class Workout
 {
     public string id = "", name = "", type = "free", desc = "", place = "";   // free | power | heartRate | route
+    public double startKm;                                            // routes: km of the full route where this ride starts
     public List<Block> blocks = new List<Block>();                    // power: % FTP; heartRate: % of maximum
     public List<RoutePoint> points = new List<RoutePoint>();
 
@@ -60,6 +61,7 @@ public class Sample { public int t; public int w; public int r; public int? p; p
 public class Session
 {
     public string id, name, type, startedAt;
+    public double startKm;   // lets rides from different starting points be compared
     public double seconds, km, climb, kj, avgPower, normPower, maxPower, avgRpm, avgHeartRate, maxHeartRate, tss, intFactor, ftp;
     public List<Sample> samples = new List<Sample>();
 }
@@ -270,7 +272,7 @@ public class Engine
             seconds = dist = speed = asc = freeGradient = target = tHr = noHrTime = levelF = 0; intensity = 1; chainring = 0; sprocket = Nearest(Profile.sprockets, 19);
             sumPower = sumRpm = nR = sumHr = nP = sumN4 = acW = acR = acT = 0; nN4 = lastSample = 0; w30.Clear();
             var now = DateTime.Now;
-            session = new Session { id = now.ToString("yyyyMMdd-HHmmss"), name = e.name, type = e.type, startedAt = now.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ") };
+            session = new Session { id = now.ToString("yyyyMMdd-HHmmss"), name = e.name, type = e.type, startKm = e.startKm, startedAt = now.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ") };
         }
     }
 
@@ -300,7 +302,7 @@ public class Engine
         var c = act.blocks.Select(x => new Block { seconds = x.seconds, startPct = x.startPct, endPct = x.endPct, name = x.name }).ToList();
         c[i].endPct = act.type == "power" ? c[i].startPct + (c[i].endPct - c[i].startPct) * (seconds - begin) / c[i].seconds : c[i].endPct;
         c[i].seconds = Math.Max(0.001, seconds - begin);
-        act = new Workout { id = act.id, name = act.name, type = act.type, desc = act.desc, place = act.place, blocks = c, points = act.points };
+        act = new Workout { id = act.id, name = act.name, type = act.type, desc = act.desc, place = act.place, startKm = act.startKm, blocks = c, points = act.points };
     }
 
     public object Status()

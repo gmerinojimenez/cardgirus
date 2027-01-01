@@ -43,7 +43,7 @@ const Scene=(()=>{
     g.textAlign="center";g.font="600 14px Bahnschrift,'Segoe UI',sans-serif";g.fillStyle=col.ink2;
     if(d.points)for(let q=Math.ceil(Math.max(k0,begin)/.05)*.05;q<Math.min(k1,finish);q+=.05)g.fillText(num(gradeAt(d.points,q,.04))+" %",X(q),Y(q)+30);
     for(let q=Math.ceil(k0);q<=k1;q++)if(q>0&&q<finish){const x=X(q),y=Y(q);g.fillStyle=col.ink;g.fillRect(x-1,y-34,2,34);g.fillStyle=col.sup;g.beginPath();g.roundRect(x-25,y-56,50,23,5);g.fill();g.fillStyle=col.ink;g.fillText("km "+q,x,y-39)}
-    for(const [q,t] of d.points?[[begin,tx("live.startSign")],[finish,tx("live.finishSign")]]:[])if(q>=k0&&q<=k1){const x=X(q),y=Y(q);g.fillStyle=col.ink;g.fillRect(x-48,y-104,3,104);g.fillRect(x+45,y-104,3,104);g.fillStyle=col.ac;g.fillRect(x-52,y-126,104,26);g.fillStyle="#14161a";g.font="700 17px Bahnschrift,sans-serif";g.fillText(t,x,y-107);g.font="600 14px Bahnschrift,sans-serif"}
+    for(const [q,t] of d.points?[[begin,tx("live.startSign")],[finish,tx("live.finishSign")],...(d.marks||[]).filter(m=>finish-m.x>.1).map(m=>[m.x,"KOM "+m.t])]:[])if(q>=k0&&q<=k1){const x=X(q),y=Y(q);g.fillStyle=col.ink;g.fillRect(x-48,y-104,3,104);g.fillRect(x+45,y-104,3,104);g.fillStyle=col.ac;g.fillRect(x-52,y-126,104,26);g.fillStyle="#14161a";g.font="700 17px Bahnschrift,sans-serif";g.fillText(t,x,y-107);g.font="600 14px Bahnschrift,sans-serif"}
     const e=.012,ang=Math.atan2(Y(km+e)-Y(km-e),X(km+e)-X(km-e));g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.ellipse(px,py+3,46*clamp(H/215,1,1.75),4,ang,0,7);g.fill();cyclist(px,py,ang,clamp(H/215,1,1.75))}
 
   function cycle(t){const dt=Math.min(.1,(t-last)/1000);last=t;if(d&&cv.isConnected&&!document.hidden)render(dt);raf=requestAnimationFrame(cycle)}

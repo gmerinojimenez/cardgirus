@@ -42,7 +42,7 @@ const smooth=(a,k,n)=>{const q=[];let s=0;return a.map(m=>{q.push(m[k]);s+=m[k];
 const thin=a=>{const n=Math.ceil(a.length/1400);return n<2?a:a.filter((_,i)=>i%n===0)};
 function niceStep(r,n){const p=10**Math.floor(Math.log10(r/n)),q=r/n/p;return p*(q>5?10:q>2?5:q>1?2:1)}
 function drawChart(el,o){
-  const W=Math.max(280,el.clientWidth-(parseFloat(getComputedStyle(el).paddingLeft)||0)*2),H=o.height||220,L=46,R=12,B=22,A=10,X=v=>L+(v-o.x0)/((o.x1-o.x0)||1)*(W-L-R),Y=v=>H-B-(clamp(v,o.y0,o.y1)-o.y0)/((o.y1-o.y0)||1)*(H-A-B);let s="";
+  const W=Math.max(280,el.clientWidth-(parseFloat(getComputedStyle(el).paddingLeft)||0)*2),H=o.height||220,L=46,R=12,B=22,A=o.marks?.length?30:10,X=v=>L+(v-o.x0)/((o.x1-o.x0)||1)*(W-L-R),Y=v=>H-B-(clamp(v,o.y0,o.y1)-o.y0)/((o.y1-o.y0)||1)*(H-A-B);let s="";
   const py=niceStep(o.y1-o.y0,4);for(let v=Math.ceil(o.y0/py)*py;v<=o.y1;v+=py)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${num(v)}</text>`;
   const r=o.x1-o.x0,px=o.time?[30,60,120,300,600,900,1200,1800,3600].find(p=>r/p<=8)||7200:o.px||niceStep(r,7);
   for(let v=Math.ceil(o.x0/px)*px;v<=o.x1+1e-9;v+=px)s+=`<text x="${X(v)}" y="${H-5}" text-anchor="middle">${o.fx(v)}</text>`;
@@ -52,6 +52,7 @@ function drawChart(el,o){
   for(const b of o.bars||[]){const w=Math.min(44,(W-L-R)/o.bars.length-6),h=Y(o.y0)-Y(b.y),k=Math.min(4,h);if(h>0)s+=`<path fill="${b.c}" d="M${X(b.x)-w/2} ${H-B}v${-(h-k)}q0 ${-k} ${k} ${-k}h${w-2*k}q${k} 0 ${k} ${k}v${h-k}Z"/>`}
   for(const l of o.lines||[])if(l.p.length)s+=`<path fill="none" stroke="${l.c}" stroke-width="2.2" stroke-linejoin="round" ${o.animated&&!REDUCED_MOTION?'pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"':""} d="${via(l.p)}">${o.animated&&!REDUCED_MOTION?'<animate attributeName="stroke-dashoffset" to="0" dur="1.1s" fill="freeze" calcMode="spline" keySplines=".2 .8 .2 1" keyTimes="0;1"/>':""}</path>`;
   s+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--eje)"/>`;
+  let free=0;for(const m of o.marks||[]){const x=X(m.x),w=m.t.length*7.5+30,l=clamp(x-w/2,L,W-R-w);s+=`<line x1="${x}" x2="${x}" y1="22" y2="${H-B}" stroke="var(--ink)" stroke-dasharray="2 3"/>`;if(l<free)continue;free=l+w+2;s+=`<rect x="${l}" y="2" width="${w}" height="20" rx="6" fill="var(--sup2)" stroke="var(--line)"/><path d="M${l+8} 17l5-9 5 9z" fill="var(--ac)"/><text x="${l+23}" y="16" style="fill:var(--ink)">${m.t}</text>`}
   if(o.cursor!=null)s+=`<line x1="${X(o.cursor)}" x2="${X(o.cursor)}" y1="${A}" y2="${H-B}" stroke="var(--ink)" stroke-width="2"/>`+(o.cursorY!=null?`<circle cx="${X(o.cursor)}" cy="${Y(o.cursorY)}" r="7" fill="var(--ac)" stroke="var(--sup)" stroke-width="2"/>`:"");
   s+=`<line class="cz" y1="${A}" y2="${H-B}" stroke="var(--ink2)" stroke-dasharray="3 3" visibility="hidden"/>`;
   let cardBody=el.querySelector(".plot");if(!cardBody){el.classList.add("chart");el.innerHTML='<h3></h3><div class="plot"></div><div class="tip" hidden></div>';cardBody=el.querySelector(".plot")}
