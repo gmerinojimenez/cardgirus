@@ -2,7 +2,7 @@
 # It uses the simulated bike and a temporary folder. Needs Python for the web server.
 # Shortcuts are only tested in GitHub Actions, so as not to replace the real ones.
 $ErrorActionPreference = 'Stop'
-$work = Join-Path ([IO.Path]::GetTempPath()) "cardgirus test $([guid]::NewGuid().ToString('N'))"   # with spaces, on purpose
+$work = Join-Path ([IO.Path]::GetTempPath()) "resucicleta test $([guid]::NewGuid().ToString('N'))"   # with spaces, on purpose
 $root = "$work\installed"; $site = "$work\site"; $filesPort = 8798; $appPort = 8799
 $powershell = "$PSHOME\powershell.exe"
 $env:CARDGIRUS_API = "http://127.0.0.1:$filesPort/latest.json"
@@ -14,14 +14,16 @@ function WaitFor([scriptblock]$condition) {
 }
 function Publish([string]$version, [switch]$Broken, [switch]$BadChecksum) {
   & "$PSScriptRoot\package.ps1" -Version $version -Out "$site\$version"
-  $zip = "$site\$version\cardgirus.zip"
+  $zip = "$site\$version\resucicleta.zip"
   if ($Broken) {
     Expand-Archive $zip "$work\broken"
     Set-Content "$work\broken\app\Program.cs" 'this does not compile'
     Compress-Archive "$work\broken\*" $zip -Force
   }
   $hash = if ($BadChecksum) { '0' * 64 } else { (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() }
-  $release = @{ tag_name = "v$version"; assets = @(@{ name = 'cardgirus.zip'; digest = "sha256:$hash"; browser_download_url = "http://127.0.0.1:$filesPort/$version/cardgirus.zip" }) }
+  Copy-Item $zip "$site\$version\cardgirus.zip" -Force
+  $assets = foreach ($name in 'resucicleta.zip', 'cardgirus.zip') { @{ name = $name; digest = "sha256:$hash"; browser_download_url = "http://127.0.0.1:$filesPort/$version/$name" } }
+  $release = @{ tag_name = "v$version"; assets = @($assets) }
   [IO.File]::WriteAllText("$site\latest.json", (ConvertTo-Json $release -Depth 5))
 }
 function Update { & $powershell -NoProfile -ExecutionPolicy Bypass -File "$root\updater.ps1" -Update -Root $root }
@@ -44,14 +46,14 @@ try {
   & $install -Root $root -NoStart -NoShortcuts:(-not $env:CI)
   Check 'installed' ((Test-Path "$root\versions\0.0.1\app\VERSION") -and (Test-Path "$root\launcher.ps1"))
   if ($env:CI) {
-    $link = (New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Desktop'))\Cardgirus.lnk")
+    $link = (New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Desktop'))\Resucicleta.lnk")
     Check 'the shortcut opens the launcher' ($link.Arguments -like "*$root\launcher.ps1*")
   }
   Copy-Item "$PSScriptRoot\..\app\install.ps1" "$root\updater.ps1"
 
   & "$PSScriptRoot\..\setup\build.ps1" -Version '1.2.3' -Out $work
-  $exe = "$work\Cardgirus-Setup.exe"; $info = (Get-Item $exe).VersionInfo
-  Check 'the setup program has the metadata SignPath checks' ($info.ProductName -eq 'Cardgirus' -and $info.ProductVersion -eq '1.2.3')
+  $exe = "$work\Resucicleta-Setup.exe"; $info = (Get-Item $exe).VersionInfo
+  Check 'the setup program has the metadata SignPath checks' ($info.ProductName -eq 'Resucicleta' -and $info.ProductVersion -eq '1.2.3')
   $setup = Start-Process $exe -PassThru -Wait -ArgumentList "--unattended -Root `"$work\from setup`" -NoStart -NoShortcuts"
   Check 'the setup program installs' ($setup.ExitCode -eq 0 -and (Test-Path "$work\from setup\versions\0.0.1\app\VERSION") -and (Test-Path "$work\from setup\launcher.ps1"))
   $api = $env:CARDGIRUS_API; $env:CARDGIRUS_API = "http://127.0.0.1:$filesPort/missing.json"
@@ -90,6 +92,30 @@ try {
   $app = Launch
   Check 'it starts' (WaitFor { (Running) -eq '0.0.4' })
   Quit $app; $app = $null
+
+  # An installation made by the last version called Cardgirus, with its real installer.
+  $localAppData = $env:LOCALAPPDATA; $env:LOCALAPPDATA = "$work\local"; $old = "$env:LOCALAPPDATA\Cardgirus"
+  try {
+    $links = 'Desktop', 'Programs' | ForEach-Object { [Environment]::GetFolderPath($_) }
+    if ($env:CI) { $links | ForEach-Object { Remove-Item "$_\Resucicleta.lnk" } }
+    $oldInstall = (New-Object Net.WebClient).DownloadString('https://github.com/gmerinojimenez/cardgirus/releases/download/v1.0.1/install.ps1')
+    & ([scriptblock]::Create($oldInstall)) -NoStart -NoShortcuts:(-not $env:CI)
+    Check 'Cardgirus 1.0.1 can download new versions' (Test-Path "$old\versions\0.0.4\app\VERSION")
+    [void](New-Item -ItemType Directory "$old\data"); Set-Content "$old\data\mine.txt" 'mine'
+
+    Publish '0.0.5'
+    & $powershell -NoProfile -ExecutionPolicy Bypass -File "$old\versions\0.0.4\app\install.ps1" -Update -Root $old
+    Check 'it keeps updating in its folder' (Test-Path "$old\versions\0.0.5\app\VERSION")
+    if ($env:CI) { Check 'its shortcuts are renamed' (-not ($links | Where-Object { (Test-Path "$_\Cardgirus.lnk") -or -not (Test-Path "$_\Resucicleta.lnk") })) }
+
+    Publish '0.0.6'
+    $setup = Start-Process $exe -PassThru -Wait -ArgumentList "--unattended -NoStart $(if (-not $env:CI) { '-NoShortcuts' })"
+    Check 'installing again reuses that folder and its data' ($setup.ExitCode -eq 0 -and (Test-Path "$old\versions\0.0.6") -and (Test-Path "$old\data\mine.txt") -and -not (Test-Path "$env:LOCALAPPDATA\Resucicleta"))
+
+    Remove-Item $old -Recurse -Force
+    $setup = Start-Process $exe -PassThru -Wait -ArgumentList '--unattended -NoStart -NoShortcuts'
+    Check 'a new installation uses the new name' ($setup.ExitCode -eq 0 -and (Test-Path "$env:LOCALAPPDATA\Resucicleta\launcher.ps1") -and -not (Test-Path $old))
+  } finally { $env:LOCALAPPDATA = $localAppData }
   Write-Host 'ALL PASSED'
 } finally {
   if ($app -and -not $app.HasExited) { try { Quit $app } catch { Write-Host "Could not close the application: $_" } }

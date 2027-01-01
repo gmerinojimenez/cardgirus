@@ -33,6 +33,7 @@ public class Program
             else if (i + 1 < args.Length && args[i] == "--app") folder = args[++i];
             else if (i + 1 < args.Length && args[i] == "--speedup") speedup = double.Parse(args[++i]);
         }
+        // The mutex, X-Cardgirus and CARDGIRUS_FALLBACK keep the first name of the application: versions installed back then use them.
         bool first;
         using (var mutex = new Mutex(true, "CardgirusApp" + webPort, out first))
         {
@@ -53,7 +54,7 @@ public class Program
             catch (Exception e)
             {
                 if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CARDGIRUS_FALLBACK"))) return 1;   // the launcher will try the previous version
-                MessageBox.Show("No se ha podido iniciar / Could not start:\n" + e.Message, "Cardgirus", MessageBoxButtons.OK, MessageBoxIcon.Error); return 1;
+                MessageBox.Show("No se ha podido iniciar / Could not start:\n" + e.Message, "Resucicleta", MessageBoxButtons.OK, MessageBoxIcon.Error); return 1;
             }
             bike.Start();
             // If it cannot start, the rest of the application works and the settings show the reason.
@@ -68,7 +69,7 @@ public class Program
                 bool en = engine.Profile.language == "en";
                 itemOpen.Text = en ? "Open" : "Abrir"; itemExit.Text = en ? "Exit" : "Salir";
             };
-            using (var icon = new NotifyIcon { Icon = SystemIcons.Application, Text = File.Exists(Path.Combine(folder, "VERSION")) ? "Cardgirus " + version : "Cardgirus", ContextMenuStrip = menu, Visible = true })
+            using (var icon = new NotifyIcon { Icon = SystemIcons.Application, Text = File.Exists(Path.Combine(folder, "VERSION")) ? "Resucicleta " + version : "Resucicleta", ContextMenuStrip = menu, Visible = true })
             {
                 icon.DoubleClick += (s, e) => OpenBrowser();
                 Application.Run();

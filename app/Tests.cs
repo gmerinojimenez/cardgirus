@@ -45,7 +45,7 @@ public static class Tests
             Check(v.Count >= 4 && v.All(x => x == k), f + ": " + v.Count + " presses"); k++;
         }
 
-        string dir = Path.Combine(Path.GetTempPath(), "cardgirus-test-" + Guid.NewGuid().ToString("N"));
+        string dir = Path.Combine(Path.GetTempPath(), "resucicleta-test-" + Guid.NewGuid().ToString("N"));
         try
         {
             // Power: ramp and constant at 85 rpm
