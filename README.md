@@ -18,17 +18,22 @@ The interface is in Spanish by default and can be switched to English.
 
 ### Install
 
-Open PowerShell from the Start menu, paste this line and press Enter. Administrator rights are not needed:
+Download [Cardgirus-Setup.exe](https://github.com/gmerinojimenez/cardgirus/releases/download/setup-v1.0.0/Cardgirus-Setup.exe)
+and double-click it. Administrator rights are not needed.
+
+It is not signed yet, so Windows may warn about it or block it. In that case, open PowerShell from the Start menu, paste
+this line and press Enter. It does the same:
 
 ```powershell
 irm https://github.com/gmerinojimenez/cardgirus/releases/latest/download/install.ps1 | iex
 ```
 
-It creates shortcuts on the desktop and in the Start menu. If Windows does not do it by itself, install also the CH340
+Both create shortcuts on the desktop and in the Start menu. If Windows does not do it by itself, install also the CH340
 driver for the USB-serial adapter. The application looks for the bike on the available ports.
 
 Every time it starts, the application looks for a new version on GitHub and downloads it in the background; it is used on
-the next start. If a new version does not start, the previous one is used. Without internet it works as usual.
+the next start. If a new version does not start, the previous one is used. Without internet it works as usual. To turn
+updates off, create an empty file called `no-updates` in the folder below.
 
 Everything is in `%LOCALAPPDATA%\Cardgirus`; your profile and sessions are in its `data` folder, which updates never touch.
 `update.log` appears there if the last update check failed. To uninstall, close the application and delete that folder
@@ -67,6 +72,7 @@ The choice is saved in the profile.
 |---|---|
 | `app/` | The application: `Bike.cs` (protocol and brake), `Engine.cs` (workouts), `LegacyData.cs` (import of old data), `Program.cs` (local server), `index.html`, `styles.css`, `i18n.js` (texts), `app.js`, `charts.js`, `climbs.js` (climbs and KOMs), `scene.js` and `editor.js` (interface), `routes.json` (routes), `install.ps1` (installer and updater), `launcher.ps1` (starts the installed version), `Tests.cs` and `fixtures/` (synthetic recordings for the tests) |
 | `docs/` | Screenshots for this README |
+| `setup/` | `Cardgirus-Setup.exe`, which runs `app/install.ps1` with a double click |
 | `tools/` | Serial port capture, route generation and release packaging tools |
 | `data/` | Profile, own workouts and saved sessions. Created on first run, ignored by git |
 | `captures/` | Serial port recordings made with `tools/record.ps1`. Ignored by git |
@@ -120,6 +126,13 @@ download it the next time they start:
 git tag v1.2.0
 git push origin v1.2.0
 ```
+
+`Cardgirus-Setup.exe` always installs the latest version, so it is published separately, with a tag such as `setup-v1.0.0`,
+and only when the installer itself changes. Its version is in the download link of this README.
+
+## Code signing policy
+
+See the [code signing policy](CODE_SIGNING.md) and the [privacy policy](PRIVACY.md).
 
 ## Route data
 
