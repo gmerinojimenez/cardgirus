@@ -7,6 +7,7 @@ try {
     -ReferencedAssemblies System, System.Core, System.Web.Extensions, System.Windows.Forms, System.Drawing
   exit [Program]::Main([string[]](@('--app', $PSScriptRoot) + $args))
 } catch {
+  if ($env:CARDGIRUS_FALLBACK) { exit 1 }   # the launcher will try the previous version
   Add-Type -AssemblyName System.Windows.Forms
   [void][System.Windows.Forms.MessageBox]::Show("No se ha podido iniciar / Could not start:`n$_", 'Cardgirus')
   exit 1

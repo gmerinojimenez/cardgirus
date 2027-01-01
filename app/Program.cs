@@ -18,7 +18,7 @@ public class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        string com = null, dataDir = null, folder = "."; bool openBrowser = true, useZwift = false; double speedup = 1; string zwiftName = "Cardgirus";
+        string com = null, dataDir = null, readyFile = null, folder = "."; bool openBrowser = true, useZwift = false; double speedup = 1; string zwiftName = "Cardgirus";
         for (int i = 0; i < args.Length; i++)
         {
             if (args[i] == "--sim") simulated = true;
@@ -28,13 +28,14 @@ public class Program
             else if (i + 1 < args.Length && args[i] == "--com") com = args[++i];
             else if (i + 1 < args.Length && args[i] == "--web") webPort = int.Parse(args[++i]);
             else if (i + 1 < args.Length && args[i] == "--data") dataDir = args[++i];
+            else if (i + 1 < args.Length && args[i] == "--ready-file") readyFile = args[++i];
             else if (i + 1 < args.Length && args[i] == "--app") folder = args[++i];
             else if (i + 1 < args.Length && args[i] == "--speedup") speedup = double.Parse(args[++i]);
         }
         bool first;
         using (var mutex = new Mutex(true, "CardgirusApp" + webPort, out first))
         {
-            version = Version(folder) + (useZwift ? "-zwift-" + zwiftName : "") + (simulated ? "-sim" : "");   // other options: take the place of the running instance
+            version = Version(folder); instance = version + (useZwift ? "-zwift-" + zwiftName : "") + (simulated ? "-sim" : "");   // other options: take the place of the running instance
             if (!first && !TakeOver(mutex)) { if (openBrowser) OpenBrowser(); return 0; }
             try
             {
@@ -47,8 +48,13 @@ public class Program
                 if (useZwift) { zwift = new ZwiftLink(engine, dataDir, zwiftName, ZwiftLink.DefaultPort); zwift.Start(true); }
                 var web = new HttpListener(); web.Prefixes.Add("http://localhost:" + webPort + "/"); web.Start();
                 new Thread(() => Serve(web)) { IsBackground = true }.Start();
+                if (readyFile != null) File.WriteAllText(readyFile, "");   // tells the launcher that this version works
             }
-            catch (Exception e) { MessageBox.Show("No se ha podido iniciar / Could not start:\n" + e.Message, "Cardgirus", MessageBoxButtons.OK, MessageBoxIcon.Error); return 1; }
+            catch (Exception e)
+            {
+                if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CARDGIRUS_FALLBACK"))) return 1;   // the launcher will try the previous version
+                MessageBox.Show("No se ha podido iniciar / Could not start:\n" + e.Message, "Cardgirus", MessageBoxButtons.OK, MessageBoxIcon.Error); return 1;
+            }
             bike.Start();
             if (openBrowser) OpenBrowser();
 
@@ -60,7 +66,7 @@ public class Program
                 bool en = engine.Profile.language == "en";
                 itemOpen.Text = en ? "Open" : "Abrir"; itemExit.Text = en ? "Exit" : "Salir";
             };
-            using (var icon = new NotifyIcon { Icon = SystemIcons.Application, Text = "Cardgirus", ContextMenuStrip = menu, Visible = true })
+            using (var icon = new NotifyIcon { Icon = SystemIcons.Application, Text = File.Exists(Path.Combine(folder, "VERSION")) ? "Cardgirus " + version : "Cardgirus", ContextMenuStrip = menu, Visible = true })
             {
                 icon.DoubleClick += (s, e) => OpenBrowser();
                 Application.Run();
@@ -72,9 +78,11 @@ public class Program
         return 0;
     }
 
-    static string version = "";
+    static string version = "", instance = "";   // instance: version and options
     static string Version(string folder)
     {
+        string release = Path.Combine(folder, "VERSION");   // only in packaged releases
+        if (File.Exists(release)) return File.ReadAllText(release).Trim();
         long v = 0; foreach (string f in Directory.GetFiles(folder, "*.cs")) v = Math.Max(v, File.GetLastWriteTimeUtc(f).Ticks);
         return v.ToString();
     }
@@ -87,7 +95,7 @@ public class Program
         {
             using (var w = new WebClient { Proxy = null, Encoding = Encoding.UTF8 })
             {
-                try { if (w.DownloadString(url + "/api/version") == version) return false; }
+                try { if (w.DownloadString(url + "/api/instance") == instance) return false; }
                 catch (WebException e) { var r = e.Response as HttpWebResponse; if (r == null || r.StatusCode != HttpStatusCode.NotFound) return false; }
                 var state = json.Deserialize<Dictionary<string, object>>(w.DownloadString(url + "/api/status")); object t;
                 if ((bool)state["active"] && !(state.TryGetValue("finished", out t) && (bool)t)) return false;
@@ -147,6 +155,7 @@ public class Program
                     c.Response.Headers["Refresh"] = "1";
                     Reply(c, 200, "text/plain", zwift == null ? "The Zwift link is off: start the application with Cardgirus-Zwift.cmd" : zwift.Report()); return;
                 case "/api/version": Reply(c, 200, "text/plain", version); return;
+                case "/api/instance": Reply(c, 200, "text/plain", instance); return;
                 case "/api/status": o = engine.Status(); break;
                 case "/api/samples": int since; int.TryParse(r.QueryString["since"], out since); o = engine.Samples(since); break;
                 case "/api/profile": o = engine.Profile; break;
