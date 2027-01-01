@@ -12,6 +12,10 @@ The interface is in Spanish by default and can be switched to English.
 |---|---|
 | ![List of real routes with their profiles](docs/routes.png) | ![Visual workout editor with draggable blocks](docs/editor.png) |
 
+The same screen in Spanish, about to beat the KOM at the summit:
+
+![Live screen in Spanish, 37 seconds ahead of the personal KOM at the top of the Puerto de la Morcuera](docs/live-route-es.png)
+
 *Screenshots taken with simulated data.*
 
 ## Usage
