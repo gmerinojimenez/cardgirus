@@ -53,6 +53,8 @@ The choice is saved in the profile.
 
 - **Free ride**, **by power**, **by heart rate** and **routes** (your own profile or a GPX file).
 - Twelve real routes (Casa de Campo, Alpe d'Huez, Angliru, Morcuera, a Bustarviejo loop…) in `app/routes.json`.
+- **3D view** of the routes (proof of concept): ride through the real landscape, with speed, power, heart rate, cadence and gradient on
+  top. Open it from a route (preview) or during the ride. It needs internet and WebGL 2; drag to look around, `C` changes the camera.
 - Visual editors for workouts (draggable blocks) and routes; GPX import with elevation.
 - TSS, IF and normalized power (TrainingPeaks definition), zones, fitness, fatigue and form.
 - Personal KOMs: the climbs of every route are detected from its profile, and each summit and the whole route keep your best time.
@@ -65,7 +67,7 @@ The choice is saved in the profile.
 
 | Folder | Contents |
 |---|---|
-| `app/` | The application: `Bike.cs` (protocol and brake), `Engine.cs` (workouts), `LegacyData.cs` (import of old data), `Program.cs` (local server), `index.html`, `styles.css`, `i18n.js` (texts), `app.js`, `charts.js`, `climbs.js` (climbs and KOMs), `scene.js` and `editor.js` (interface), `routes.json` (routes), `install.ps1` (installer and updater), `launcher.ps1` (starts the installed version), `Tests.cs` and `fixtures/` (synthetic recordings for the tests) |
+| `app/` | The application: `Bike.cs` (protocol and brake), `Engine.cs` (workouts), `LegacyData.cs` (import of old data), `Program.cs` (local server), `index.html`, `styles.css`, `i18n.js` (texts), `app.js`, `charts.js`, `climbs.js` (climbs and KOMs), `scene.js` and `editor.js` (interface), `viewer3d.js`, `world3d.js` and `props3d.js` (3D view), `three.*.js` ([three.js](https://threejs.org) r188, MIT), `tracks.json` (road geometry for the 3D view), `routes.json` (routes), `install.ps1` (installer and updater), `launcher.ps1` (starts the installed version), `Tests.cs` and `fixtures/` (synthetic recordings for the tests) |
 | `docs/` | Screenshots for this README |
 | `tools/` | Serial port capture, route generation and release packaging tools |
 | `data/` | Profile, own workouts and saved sessions. Created on first run, ignored by git |
@@ -124,8 +126,13 @@ git push origin v1.2.0
 ## Route data
 
 Routes © OpenStreetMap contributors (ODbL). Elevation: EU-DEM, Copernicus. Generated with `tools/routes.ps1` and `tools/elevations.ps1`.
+The road geometry in `app/tracks.json` has the same source and is generated with `tools/tracks.ps1`.
+
+The 3D view downloads, only while it is open, the area around the route: elevation from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/),
+map from [OpenFreeMap](https://openfreemap.org) (© OpenStreetMap contributors) and aerial photos from PNOA (Spain, CC-BY 4.0 scne.es), IGN (France) or
+Esri World Imagery (elsewhere). Those services can therefore see which area you are viewing, also for your own GPX files.
 
 ## License
 
-The code is released under the [MIT License](LICENSE). The route data in `app/routes.json` comes from OpenStreetMap and
+The code is released under the [MIT License](LICENSE). The route data in `app/routes.json` and `app/tracks.json` comes from OpenStreetMap and
 is available under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/).
