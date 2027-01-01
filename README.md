@@ -6,6 +6,14 @@ is not included and this project is not affiliated with its makers.
 
 The interface is in Spanish by default and can be switched to English.
 
+![Riding the Alpe d'Huez route: animated scene, power, heart rate, cadence, profile and map](docs/live-route.png)
+
+| Real routes | Workout editor |
+|---|---|
+| ![List of real routes with their profiles](docs/routes.png) | ![Visual workout editor with draggable blocks](docs/editor.png) |
+
+*Screenshots taken with the simulated bike (`--sim`).*
+
 ## Usage
 
 Double-click `Cardgirus.cmd`. There is nothing to install except, if Windows does not do it by itself, the CH340 driver
@@ -21,6 +29,9 @@ The choice is saved in the profile.
 - Twelve real routes (Casa de Campo, Alpe d'Huez, Angliru, Morcuera, a Bustarviejo loop…) in `app/routes.json`.
 - Visual editors for workouts (draggable blocks) and routes; GPX import with elevation.
 - TSS, IF and normalized power (TrainingPeaks definition), zones, fitness, fatigue and form.
+- Personal KOMs: the climbs of every route are detected from its profile, and each summit and the whole route keep your best time.
+  During a climb you see the gap to your KOM, to your last time and to your average. They are worked out from the saved
+  sessions, so earlier rides count too if they started at the beginning of the route.
 - Configurable gearing: chainrings, sprockets and wheel.
 - History with charts and TCX export.
 
@@ -28,7 +39,8 @@ The choice is saved in the profile.
 
 | Folder | Contents |
 |---|---|
-| `app/` | The application: `Bike.cs` (protocol and brake), `Engine.cs` (workouts), `LegacyData.cs` (import of old data), `Program.cs` (local server), `index.html`, `styles.css`, `i18n.js` (texts), `app.js`, `charts.js`, `scene.js` and `editor.js` (interface), `routes.json` (routes), `Tests.cs` and `fixtures/` (synthetic recordings for the tests) |
+| `app/` | The application: `Bike.cs` (protocol and brake), `Engine.cs` (workouts), `LegacyData.cs` (import of old data), `Program.cs` (local server), `index.html`, `styles.css`, `i18n.js` (texts), `app.js`, `charts.js`, `climbs.js` (climbs and KOMs), `scene.js` and `editor.js` (interface), `routes.json` (routes), `Tests.cs` and `fixtures/` (synthetic recordings for the tests) |
+| `docs/` | Screenshots for this README |
 | `tools/` | Serial port capture and route generation tools |
 | `data/` | Profile, own workouts and saved sessions. Created on first run, ignored by git |
 | `captures/` | Serial port recordings made with `tools/record.ps1`. Ignored by git |
@@ -67,6 +79,8 @@ that is why the Windows API is used instead of `System.IO.Ports`.
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File app\test.ps1
 ```
+
+The climb and KOM calculations are tested separately, with Node: `node app/climbs.test.js`.
 
 ## Route data
 
