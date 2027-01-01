@@ -34,6 +34,7 @@ param([string]$Root = "$env:LOCALAPPDATA\Cardgirus", [switch]$Update, [switch]$N
   }
 
   if ($Update) {
+    if (Test-Path -LiteralPath "$Root\no-updates") { return }   # created by the user to turn updates off
     try {
       [void](Get-LatestVersion)
       # Keep the newest version known to work and everything after it.

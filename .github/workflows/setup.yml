@@ -1,0 +1,72 @@
+# Publishes Cardgirus-Setup.exe when a tag such as setup-v1.0.0 is pushed. Only needed if the installer itself changes.
+# It is signed once the SignPath project exists and SIGNPATH_ORGANIZATION_ID is set (see docs/firma.md).
+name: Setup
+on:
+  push:
+    tags: ['setup-v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: powershell
+
+jobs:
+  setup:
+    runs-on: windows-latest
+    timeout-minutes: 350
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\test-install.ps1
+      - name: Build
+        id: build
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^setup-v', ''
+          .\setup\build.ps1 -Version $version
+          "version=$version" | Out-File $env:GITHUB_OUTPUT -Encoding ascii -Append
+      - name: Upload for signing
+        id: unsigned
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: unsigned-setup
+          path: dist/Cardgirus-Setup.exe
+          if-no-files-found: error
+      - name: Sign (waits for the approval in SignPath)
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb   # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: cardgirus
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion-timeout-in-seconds: 18000
+          output-artifact-directory: signed
+          parameters: |
+            version: ${{ toJSON(steps.build.outputs.version) }}
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.build.outputs.version }}
+          SIGNED: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        run: |
+          $file = 'dist/Cardgirus-Setup.exe'
+          $notes = 'Installer of Cardgirus. This build is not signed: Windows may block it.'
+          if ($env:SIGNED -eq 'true') {
+            $file = 'signed/Cardgirus-Setup.exe'
+            $signature = Get-AuthenticodeSignature $file
+            if ($signature.Status -ne 'Valid') { throw "The signature is not valid: $($signature.Status)" }
+            $notes = 'Installer of Cardgirus. Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).'
+          }
+          $notes += " It always installs the latest version. [Code signing policy](https://github.com/$env:GITHUB_REPOSITORY/blob/main/CODE_SIGNING.md)."
+          # Never the "latest" release: that is where installed copies look for updates.
+          gh release create $env:GITHUB_REF_NAME $file --repo $env:GITHUB_REPOSITORY --verify-tag --latest=false --title "Cardgirus Setup $env:VERSION" --notes $notes
+          exit $LASTEXITCODE

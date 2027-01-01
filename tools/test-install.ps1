@@ -49,11 +49,24 @@ try {
   }
   Copy-Item "$PSScriptRoot\..\app\install.ps1" "$root\updater.ps1"
 
+  & "$PSScriptRoot\..\setup\build.ps1" -Version '1.2.3' -Out $work
+  $exe = "$work\Cardgirus-Setup.exe"; $info = (Get-Item $exe).VersionInfo
+  Check 'the setup program has the metadata SignPath checks' ($info.ProductName -eq 'Cardgirus' -and $info.ProductVersion -eq '1.2.3')
+  $setup = Start-Process $exe -PassThru -Wait -ArgumentList "--unattended -Root `"$work\from setup`" -NoStart -NoShortcuts"
+  Check 'the setup program installs' ($setup.ExitCode -eq 0 -and (Test-Path "$work\from setup\versions\0.0.1\app\VERSION") -and (Test-Path "$work\from setup\launcher.ps1"))
+  $api = $env:CARDGIRUS_API; $env:CARDGIRUS_API = "http://127.0.0.1:$filesPort/missing.json"
+  $setup = Start-Process $exe -PassThru -Wait -ArgumentList "--unattended -Root `"$work\failed setup`" -NoStart -NoShortcuts"
+  $env:CARDGIRUS_API = $api
+  Check 'the setup program reports a failure' ($setup.ExitCode -eq 1)
+
   $app = Launch
   Check 'the installed version starts' (WaitFor { (Running) -eq '0.0.1' })
   Check 'the data is outside the versions' (Test-Path "$root\data\sessions")
 
-  Publish '0.0.2'; Update
+  Publish '0.0.2'
+  Set-Content "$root\no-updates" ''; Update
+  Check 'updates can be turned off' (-not (Test-Path "$root\versions\0.0.2"))
+  Remove-Item "$root\no-updates"; Update
   Check 'an update does not touch the running version' ((Test-Path "$root\versions\0.0.2") -and (Running) -eq '0.0.1')
   Quit $app; $app = Launch
   Check 'the update is used on the next start' (WaitFor { (Running) -eq '0.0.2' })
