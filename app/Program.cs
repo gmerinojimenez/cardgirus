@@ -18,7 +18,7 @@ public class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        string com = null, dataDir = null, folder = "."; bool openBrowser = true; double speedup = 1;
+        string com = null, dataDir = null, readyFile = null, folder = "."; bool openBrowser = true; double speedup = 1;
         for (int i = 0; i < args.Length; i++)
         {
             if (args[i] == "--sim") simulated = true;
@@ -26,6 +26,7 @@ public class Program
             else if (i + 1 < args.Length && args[i] == "--com") com = args[++i];
             else if (i + 1 < args.Length && args[i] == "--web") webPort = int.Parse(args[++i]);
             else if (i + 1 < args.Length && args[i] == "--data") dataDir = args[++i];
+            else if (i + 1 < args.Length && args[i] == "--ready-file") readyFile = args[++i];
             else if (i + 1 < args.Length && args[i] == "--app") folder = args[++i];
             else if (i + 1 < args.Length && args[i] == "--speedup") speedup = double.Parse(args[++i]);
         }
@@ -44,8 +45,13 @@ public class Program
                 bike = new Bike(simulated, com); bike.Speedup = simulated ? speedup : 1; engine = new Engine(bike, dataDir);
                 var web = new HttpListener(); web.Prefixes.Add("http://localhost:" + webPort + "/"); web.Start();
                 new Thread(() => Serve(web)) { IsBackground = true }.Start();
+                if (readyFile != null) File.WriteAllText(readyFile, "");   // tells the launcher that this version works
             }
-            catch (Exception e) { MessageBox.Show("No se ha podido iniciar / Could not start:\n" + e.Message, "Cardgirus", MessageBoxButtons.OK, MessageBoxIcon.Error); return 1; }
+            catch (Exception e)
+            {
+                if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CARDGIRUS_FALLBACK"))) return 1;   // the launcher will try the previous version
+                MessageBox.Show("No se ha podido iniciar / Could not start:\n" + e.Message, "Cardgirus", MessageBoxButtons.OK, MessageBoxIcon.Error); return 1;
+            }
             bike.Start();
             if (openBrowser) OpenBrowser();
 
@@ -57,7 +63,7 @@ public class Program
                 bool en = engine.Profile.language == "en";
                 itemOpen.Text = en ? "Open" : "Abrir"; itemExit.Text = en ? "Exit" : "Salir";
             };
-            using (var icon = new NotifyIcon { Icon = SystemIcons.Application, Text = "Cardgirus", ContextMenuStrip = menu, Visible = true })
+            using (var icon = new NotifyIcon { Icon = SystemIcons.Application, Text = File.Exists(Path.Combine(folder, "VERSION")) ? "Cardgirus " + version : "Cardgirus", ContextMenuStrip = menu, Visible = true })
             {
                 icon.DoubleClick += (s, e) => OpenBrowser();
                 Application.Run();
@@ -71,6 +77,8 @@ public class Program
     static string version = "";
     static string Version(string folder)
     {
+        string release = Path.Combine(folder, "VERSION");   // only in packaged releases
+        if (File.Exists(release)) return File.ReadAllText(release).Trim();
         long v = 0; foreach (string f in Directory.GetFiles(folder, "*.cs")) v = Math.Max(v, File.GetLastWriteTimeUtc(f).Ticks);
         return v.ToString();
     }

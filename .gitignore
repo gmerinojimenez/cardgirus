@@ -12,3 +12,6 @@
 # Original Cardgirus software: third-party property, never publish it
 /cardgi/
 /cardgi.rar
+
+# Release files built by tools/package.ps1
+/dist/

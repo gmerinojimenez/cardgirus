@@ -16,8 +16,34 @@ The interface is in Spanish by default and can be switched to English.
 
 ## Usage
 
-Double-click `Cardgirus.cmd`. There is nothing to install except, if Windows does not do it by itself, the CH340 driver
-for the USB-serial adapter. The application looks for the bike on the available ports.
+### Install
+
+Open PowerShell from the Start menu, paste this line and press Enter. Administrator rights are not needed:
+
+```powershell
+irm https://github.com/gmerinojimenez/cardgirus/releases/latest/download/install.ps1 | iex
+```
+
+It creates shortcuts on the desktop and in the Start menu. If Windows does not do it by itself, install also the CH340
+driver for the USB-serial adapter. The application looks for the bike on the available ports.
+
+Every time it starts, the application looks for a new version on GitHub and downloads it in the background; it is used on
+the next start. If a new version does not start, the previous one is used. Without internet it works as usual.
+
+Everything is in `%LOCALAPPDATA%\Cardgirus`; your profile and sessions are in its `data` folder, which updates never touch.
+`update.log` appears there if the last update check failed. To uninstall, close the application and delete that folder
+(copy `data` first if you want to keep it) and the two shortcuts.
+
+**If you already used Cardgirus from a folder**, get the latest source in that folder and run this from it instead. The
+installation starts with a copy of its `data`, unless it already has its own:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File app\install.ps1
+```
+
+### Run from source
+
+Download the code and double-click `Cardgirus.cmd`. This copy keeps its data in its own folder and does not update itself.
 
 Options: `--sim` (simulated bike), `--com COM4` (fixed port), `--web 8733` (interface port),
 `--data folder`, `--no-browser`.
@@ -39,9 +65,9 @@ The choice is saved in the profile.
 
 | Folder | Contents |
 |---|---|
-| `app/` | The application: `Bike.cs` (protocol and brake), `Engine.cs` (workouts), `LegacyData.cs` (import of old data), `Program.cs` (local server), `index.html`, `styles.css`, `i18n.js` (texts), `app.js`, `charts.js`, `climbs.js` (climbs and KOMs), `scene.js` and `editor.js` (interface), `routes.json` (routes), `Tests.cs` and `fixtures/` (synthetic recordings for the tests) |
+| `app/` | The application: `Bike.cs` (protocol and brake), `Engine.cs` (workouts), `LegacyData.cs` (import of old data), `Program.cs` (local server), `index.html`, `styles.css`, `i18n.js` (texts), `app.js`, `charts.js`, `climbs.js` (climbs and KOMs), `scene.js` and `editor.js` (interface), `routes.json` (routes), `install.ps1` (installer and updater), `launcher.ps1` (starts the installed version), `Tests.cs` and `fixtures/` (synthetic recordings for the tests) |
 | `docs/` | Screenshots for this README |
-| `tools/` | Serial port capture and route generation tools |
+| `tools/` | Serial port capture, route generation and release packaging tools |
 | `data/` | Profile, own workouts and saved sessions. Created on first run, ignored by git |
 | `captures/` | Serial port recordings made with `tools/record.ps1`. Ignored by git |
 
@@ -81,6 +107,19 @@ powershell -NoProfile -ExecutionPolicy Bypass -File app\test.ps1
 ```
 
 The climb and KOM calculations are tested separately, with Node: `node app/climbs.test.js`.
+
+`tools\test-install.ps1` tests the installation, the updates and the recovery from a broken version (it needs Python).
+GitHub Actions runs all of them on Windows for every pull request.
+
+## Publishing a version
+
+Push a tag with the version number. If the tests pass, GitHub Actions publishes the release and the installed copies
+download it the next time they start:
+
+```
+git tag v1.2.0
+git push origin v1.2.0
+```
 
 ## Route data
 
