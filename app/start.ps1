@@ -1,0 +1,12 @@
+# Starts the application from source (no executable: Windows Smart App Control blocks unsigned
+# .exe files). Options: --sim  --com COM4  --web 8733  --data folder  --no-browser
+$ErrorActionPreference = 'Stop'
+try {
+  Add-Type -Path "$PSScriptRoot\Bike.cs", "$PSScriptRoot\Engine.cs", "$PSScriptRoot\LegacyData.cs", "$PSScriptRoot\Program.cs" `
+    -ReferencedAssemblies System, System.Core, System.Web.Extensions, System.Windows.Forms, System.Drawing
+  exit [Program]::Main([string[]](@('--app', $PSScriptRoot) + $args))
+} catch {
+  Add-Type -AssemblyName System.Windows.Forms
+  [void][System.Windows.Forms.MessageBox]::Show("No se ha podido iniciar / Could not start:`n$_", 'Cardgirus')
+  exit 1
+}

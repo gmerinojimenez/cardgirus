@@ -1,0 +1,14 @@
+*.tmp
+
+# Personal data: profile, own workouts and sessions ("datos" is the folder used by early versions)
+/data/
+/data.importing/
+/datos/
+
+# Serial port recordings of real sessions
+/captures/
+/capturas/
+
+# Original Cardgirus software: third-party property, never publish it
+/cardgi/
+/cardgi.rar

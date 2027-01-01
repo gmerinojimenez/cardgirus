@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cardgirus</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffd21f'/%3E%3Cpath d='M5 23l7-10 5 6 4-8 6 12z' fill='%2314161a'/%3E%3C/svg%3E">
+<script>document.documentElement.dataset.theme=localStorage.theme||"dark"</script>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<aside>
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ffd21f"/><path d="M5 23l7-10 5 6 4-8 6 12z" fill="#14161a"/></svg>Cardgirus</div>
+  <button data-v="home"><svg class="ic" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/></svg><span data-t="nav.home">Home</span></button>
+  <button data-v="routes"><svg class="ic" viewBox="0 0 24 24"><path d="M2 20l7-12 4 6 3-5 6 11z"/></svg><span data-t="nav.routes">Routes</span></button>
+  <button data-v="workouts"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20v-6M9 20V6M14 20v-9M19 20V9"/></svg><span data-t="nav.workouts">Workouts</span></button>
+  <button data-v="history"><svg class="ic" viewBox="0 0 24 24"><path d="M3 17l5-6 4 4 9-10M15 5h6v6"/></svg><span data-t="nav.history">History</span></button>
+  <button data-v="settings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7"/></svg><span data-t="nav.profile">My data</span></button>
+  <div class="foot">
+    <div class="conn" id="conn" role="status"><i></i><span data-t="nav.connecting">Connecting…</span></div>
+    <button id="bTheme"><svg class="ic" viewBox="0 0 24 24"><path d="M20 14A8 8 0 1110 4a7 7 0 0010 10z"/></svg><span>Light mode</span></button>
+    <button id="bLang"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg><span></span></button>
+    <button id="bQuit"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v9M6 7a8 8 0 1012 0"/></svg><span data-t="close">Close</span></button>
+  </div>
+</aside>
+<main>
+  <section id="home" hidden></section>
+  <section id="routes" hidden></section>
+  <section id="workouts" hidden></section>
+  <section id="editor" hidden></section>
+  <section id="live" hidden></section>
+  <section id="history" hidden></section>
+  <section id="settings" hidden></section>
+</main>
+<dialog id="dlg"></dialog>
+<input type="file" id="gpx" accept=".gpx" hidden>
+<div class="dropZone" id="dropZone" data-t="nav.dropGpx" hidden>Drop your GPX file here</div>
+<script src="/i18n.js"></script>
+<script src="/charts.js"></script>
+<script src="/scene.js"></script>
+<script src="/editor.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
