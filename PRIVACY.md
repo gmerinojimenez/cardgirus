@@ -17,7 +17,7 @@ sends power, cadence, speed and heart rate to any application on that network th
 them is covered by its own privacy policy. Turn it off in *My data*.
 
 The 3D view of the routes, only while it is open, downloads the elevation, map and aerial photos of the area around the route from
-Amazon Web Services (Terrain Tiles), OpenFreeMap, the Spanish IGN, the French IGN and Esri. Those services receive your IP address
+Amazon Web Services (Terrain Tiles), OpenFreeMap, the Spanish IGN and Cadastre, the French IGN and Esri. Those services receive your IP address
 and can tell which area you are viewing, also when the route is your own GPX file. They do not receive your profile, your sessions
 or the data of the bike. Once opened
 during a ride it opens again in the next ones, until you press *Leave 3D*.

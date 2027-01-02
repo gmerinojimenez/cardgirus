@@ -370,7 +370,7 @@ const TEXTS={
   "v3.preview":["Vista previa · datos estimados a {0} W","Preview · figures estimated at {0} W"],
   "v3.jump":["Toca el perfil para ir a ese punto","Tap the profile to go to that point"],
   "v3.loading":["Construyendo el paisaje…","Building the landscape…"],
-  "v3.sources":["Se descargan el relieve, las fotos aéreas y el mapa de la zona.","The elevation, aerial photos and map of the area are being downloaded."],
+  "v3.sources":["Se descargan el relieve, las fotos aéreas, el mapa y, en España, los edificios del Catastro.","The elevation, aerial photos, map and, in Spain, the buildings of the cadastre are being downloaded."],
   "v3.failed":["No se ha podido abrir la vista 3D. Hacen falta internet y una tarjeta gráfica con WebGL 2.","The 3D view could not be opened. It needs internet and a graphics card with WebGL 2."],
   "v3.cam.chase":["Detrás","Behind"],
   "v3.cam.close":["Cerca","Close"],

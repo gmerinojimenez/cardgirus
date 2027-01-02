@@ -29,6 +29,12 @@ public static class Tests
         Check(jump < 12, "no noticeable jump at 50 rpm (" + jump.ToString("0.0") + " W)");
         Check(invertible, "watts -> setting -> watts within 6 W");
 
+        // Requests to the cadastre: only what the service admits
+        Check(Cadastre.Address("buildingpart", "742438,4046840,742613,4046970").EndsWith("&typenames=BU.BUILDINGPART&bbox=742438,4046840,742613,4046970&srsname=EPSG::25830"), "cadastre: address of a request");
+        int refused = 0; foreach (string box in new[] { null, "", "1,2,3", "0,0,3000,3000", "5,5,1,1", "0,0,10,10&x=1", "0,0,1e3,10" }) try { Cadastre.Address("building", box); } catch (ArgumentException) { refused++; }
+        try { Cadastre.Address("parcel", "0,0,10,10"); } catch (ArgumentException) { refused++; }
+        Check(refused == 8, "cadastre: wrong areas and types are refused");
+
         // Replay of serial port recordings (synthetic ones by default)
         string captures = a[0]; double[] expected = { 57, 96 }; int k = 0;
         foreach (string f in new[] { "02-easy", "03-fast" })

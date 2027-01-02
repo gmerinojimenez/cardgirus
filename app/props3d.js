@@ -1,4 +1,4 @@
-// Things of the 3D world that are made here, without downloaded models: atmosphere, textures, trees, buildings and the cyclist.
+// Things of the 3D world that are made here, without downloaded models: atmosphere, textures, trees and the cyclist.
 import * as THREE from "./three.module.js";
 
 export const SUN=new THREE.Vector3(-.5,.62,.6).normalize();
@@ -65,11 +65,6 @@ export function roadTexture(){const W=512,H=1024,[c,g]=canvas(W,H),im=g.createIm
   const paint=(x,y,w,h)=>{for(let j=0;j<h;j+=2)for(let i=0;i<w;i+=2){g.fillStyle=`rgba(232,230,220,${.45+.5*random(x+i,y+j)})`;g.fillRect(x+i,y+j,2,2)}};
   paint(W/2-half+14,0,6,H);paint(W/2+half-20,0,6,H);for(let y=0;y<H;y+=H/2)paint(W/2-3,y,6,H*.2);
   return toTexture(c,{repeat:true,aniso:16})}
-function facadeTexture(){const[c,g]=canvas(512),N=512;g.fillStyle="#fff";g.fillRect(0,0,N,N);for(let i=0;i<9000;i++){g.fillStyle=`rgba(${random(i,1)>.5?"90,80,65":"255,255,255"},.07)`;g.fillRect(random(i,2)*N,random(i,3)*N,3+random(i,4)*9,2+random(i,5)*5)}
-  for(let a=0;a<2;a++)for(let b=0;b<2;b++){const x=a*256+84,y=b*256+72,w=88,h=118;g.fillStyle="#9b948a";g.fillRect(x-7,y-7,w+14,h+18);const s=g.createLinearGradient(x,y,x+w,y+h);s.addColorStop(0,"#5d7488");s.addColorStop(.5,"#2b3742");s.addColorStop(1,"#151b21");g.fillStyle=s;g.fillRect(x,y,w,h);g.fillStyle="#e9e4da";g.fillRect(x+w/2-3,y,6,h);g.fillRect(x,y+h*.4,w,5);
-    if((a+b)%2){g.fillStyle="#6b5a45";g.fillRect(x-44,y-4,36,h+8);g.fillRect(x+w+8,y-4,36,h+8)}}
-  return toTexture(c,{repeat:true})}
-function roofTexture(){const[c,g]=canvas(256);g.fillStyle="#b9795a";g.fillRect(0,0,256,256);for(let y=0;y<16;y++)for(let x=0;x<16;x++){const v=random(x,y);g.fillStyle=`hsl(${14+v*10},${34+v*16}%,${40+random(y,x+9)*17}%)`;g.beginPath();g.roundRect(x*16+1,y*16,14,15,5);g.fill();g.fillStyle="rgba(40,15,8,.35)";g.fillRect(x*16,y*16+13,16,3)}return toTexture(c,{repeat:true})}
 
 /* ---------- trees ---------- */
 function leafTexture(hue){const[c,g]=canvas(256);for(let i=0;i<150;i++){const a=random(i,1)*6.3,r=Math.sqrt(random(i,2))*106,x=128+Math.cos(a)*r,y=128+Math.sin(a)*r;g.save();g.translate(x,y);g.rotate(random(i,3)*6.3);g.fillStyle=`hsl(${hue+random(i,4)*18},${34+random(i,5)*16}%,${21+random(i,6)*19}%)`;g.beginPath();g.ellipse(0,0,15,7.5,0,0,7);g.fill();g.strokeStyle="rgba(210,225,150,.16)";g.beginPath();g.moveTo(-13,0);g.lineTo(13,0);g.stroke();g.restore()}return cutout(c,g,62,78,36)}
@@ -121,23 +116,6 @@ export function grassTuft(){const[c,g]=canvas(128);for(let i=0;i<46;i++){const x
   const map=cutout(c,g,150,150,105),l=[];for(let i=0;i<3;i++){const a=i*1.05,u=V(Math.cos(a)*.62,0,Math.sin(a)*.62);l.push({a:u,b:V(0,.42,0),o:u.clone().multiplyScalar(-.5),n:()=>V(0,1,0),s:q=>q.y>.1?1:.55})}
   const m=leafMaterial(map);m.alphaTest=.35;return{geometry:cards(l),material:m}}
 export function stone(){const g=new THREE.IcosahedronGeometry(.5,2),p=g.attributes.position;for(let i=0;i<p.count;i++){const v=V(p.getX(i),p.getY(i),p.getZ(i)),k=.75+.3*Math.sin(v.x*7+1)*Math.sin(v.y*6+2)+.22*Math.sin(v.z*9+v.x*5);p.setXYZ(i,v.x*k,v.y*k*.7,v.z*k)}g.computeVertexNormals();return{geometry:g,material:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95,flatShading:true})}}
-
-/* ---------- buildings ---------- */
-export const buildingMaterials=()=>[new THREE.MeshStandardMaterial({map:facadeTexture(),vertexColors:true,roughness:.85}),new THREE.MeshStandardMaterial({map:roofTexture(),vertexColors:true,roughness:.9,side:THREE.DoubleSide})];
-const WALLS=[[.74,.66,.52],[.72,.71,.66],[.6,.5,.38],[.5,.46,.4],[.78,.75,.68],[.66,.5,.38]];
-// Each building: {ring:[[x,z]…], base, height}. Small ones get a pitched roof with its ridge along the long side.
-export function buildingGeometry(list){const W={p:[],u:[],c:[],i:[]},R={p:[],u:[],c:[],i:[]};
-  const quad=(t,a,b,c,d,u,col)=>{const k=t.p.length/3;t.p.push(...a,...b,...c,...d);t.u.push(...u);for(let i=0;i<4;i++)t.c.push(...col);t.i.push(k,k+1,k+2,k,k+2,k+3)};
-  for(const b of list){let q=b.ring,area=0;for(let i=0;i<q.length;i++){const n=q[(i+1)%q.length];area+=q[i][0]*n[1]-n[0]*q[i][1]}if(area>0)q=q.slice().reverse();area=Math.abs(area)/2;if(area<6)continue;
-    const cx=q.reduce((s,p)=>s+p[0],0)/q.length,cz=q.reduce((s,p)=>s+p[1],0)/q.length,seed=Math.round(cx*3+cz*7),col=WALLS[Math.floor(random(seed,1)*WALLS.length)],top=b.base+b.height,foot=b.base-3;
-    let best=0,ax=1,az=0;for(let i=0;i<q.length;i++){const n=q[(i+1)%q.length],l=Math.hypot(n[0]-q[i][0],n[1]-q[i][1]);if(l>best){best=l;ax=(n[0]-q[i][0])/l;az=(n[1]-q[i][1])/l}
-      const k=Math.max(1,Math.round(l/5.4)),f=Math.max(1,Math.round(b.height/3)),e=l<2.4?0:k;quad(W,[q[i][0],b.base,q[i][1]],[q[i][0],top,q[i][1]],[n[0],top,n[1]],[n[0],b.base,n[1]],[0,0,0,f/2,e,f/2,e,0],col);
-      quad(W,[q[i][0],foot,q[i][1]],[q[i][0],b.base,q[i][1]],[n[0],b.base,n[1]],[n[0],foot,n[1]],[0,0,0,.02,.02,.02,.02,0],col.map(v=>v*.7))}
-    if(area<520&&q.length<14){let m=0,w=0;for(const p of q){m=Math.max(m,Math.abs((p[0]-cx)*ax+(p[1]-cz)*az));w=Math.max(w,Math.abs(-(p[0]-cx)*az+(p[1]-cz)*ax))}const ridge=Math.max(0,m-w*.55),up=Math.min(4,w*.55),tone=.8+.35*random(seed,3),rc=[tone,tone*.95,tone*.9];
-      const edge=p=>[cx+(p[0]-cx)*1.07,top-.12,cz+(p[1]-cz)*1.07],apex=p=>{const t=Math.max(-ridge,Math.min(ridge,(p[0]-cx)*ax+(p[1]-cz)*az));return[cx+ax*t,top+up,cz+az*t]};
-      for(let i=0;i<q.length;i++){const a=q[i],n=q[(i+1)%q.length],l=Math.hypot(n[0]-a[0],n[1]-a[1])/3;quad(R,edge(a),apex(a),apex(n),edge(n),[0,0,0,w/3,l,w/3,l,0],rc)}}
-    else{const s=q.map(p=>new THREE.Vector2(p[0],p[1]));const k=R.p.length/3;for(const p of q){R.p.push(p[0],top,p[1]);R.u.push(.02,.02);R.c.push(.95,1.25,1.4)}for(const t of THREE.ShapeUtils.triangulateShape(s,[]))R.i.push(k+t[0],k+t[1],k+t[2])}}
-  return[W,R].map(t=>{const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(t.p,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(t.u,2));g.setAttribute("color",new THREE.Float32BufferAttribute(t.c,3));g.setIndex(t.i);g.computeVertexNormals();return g})}
 
 /* ---------- signs ---------- */
 export function textPlane(w,h,draw,both){const[c,g]=canvas(512,Math.round(512*h/w));draw(g,c.width,c.height);return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:toTexture(c),roughness:.6,side:both?THREE.DoubleSide:THREE.FrontSide}))}

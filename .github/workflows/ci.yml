@@ -25,6 +25,8 @@ jobs:
         run: powershell -NoProfile -ExecutionPolicy Bypass -File app\test.ps1
       - name: Climbs and KOMs
         run: node app/climbs.test.js
+      - name: Buildings of the 3D view
+        run: node app/buildings3d.test.js
       - name: Installation and updates
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\test-install.ps1
 

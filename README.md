@@ -102,13 +102,17 @@ Ride a route through its real landscape: terrain, aerial photos, woods, building
 
 It needs internet and a graphics card with WebGL 2. The quality drops by itself if the card is slow. On a computer with two graphics
 cards, Windows may give the browser the slow one: choose the other for Edge in *Settings > System > Display > Graphics*.
-Trees, houses and roadside items are generic models, not copies of the real ones.
+
+**Buildings.** In Spain, those near the route come from the Cadastre: real outline, floors, year and use of each one. The colour of
+the roof, and whether it is tiled, come from the aerial photo. Windows, doors and wall colours are made up to suit the year and use:
+no open database has them. Elsewhere, and in the Basque Country, Navarre and the Canary Islands, or if the Cadastre does not answer,
+outlines and heights come from OpenStreetMap. Trees and roadside items are generic models.
 
 ## Folders
 
 | Folder | Contents |
 |---|---|
-| `app/` | The application: `Bike.cs` (protocol and brake), `Engine.cs` (workouts), `LegacyData.cs` (import of old data), `Zwift.cs` (link with Zwift), `Program.cs` (local server), `index.html`, `styles.css`, `i18n.js` (texts), `app.js`, `charts.js`, `climbs.js` (climbs and KOMs), `scene.js` and `editor.js` (interface), `viewer3d.js`, `world3d.js` and `props3d.js` (3D view), `three.*.js` ([three.js](https://threejs.org) r188, MIT), `tracks.json` (road geometry for the 3D view), `routes.json` (routes), `install.ps1` (installer and updater), `launcher.ps1` (starts the installed version), `Tests.cs` and `fixtures/` (synthetic recordings for the tests) |
+| `app/` | The application: `Bike.cs` (protocol and brake), `Engine.cs` (workouts), `LegacyData.cs` (import of old data), `Zwift.cs` (link with Zwift), `Program.cs` (local server), `index.html`, `styles.css`, `i18n.js` (texts), `app.js`, `charts.js`, `climbs.js` (climbs and KOMs), `scene.js` and `editor.js` (interface), `viewer3d.js`, `world3d.js`, `buildings3d.js` and `props3d.js` (3D view), `Cadastre.cs` (requests to the Spanish cadastre), `three.*.js` ([three.js](https://threejs.org) r188, MIT), `tracks.json` (road geometry for the 3D view), `routes.json` (routes), `install.ps1` (installer and updater), `launcher.ps1` (starts the installed version), `Tests.cs` and `fixtures/` (synthetic recordings for the tests) |
 | `docs/` | Screenshots for this README |
 | `setup/` | `Resucicleta-Setup.exe`, which runs `app/install.ps1` with a double click |
 | `tools/` | Serial port capture, route generation and release packaging tools |
@@ -150,7 +154,7 @@ that is why the Windows API is used instead of `System.IO.Ports`.
 powershell -NoProfile -ExecutionPolicy Bypass -File app\test.ps1
 ```
 
-The climb and KOM calculations are tested separately, with Node: `node app/climbs.test.js`.
+The climb and KOM calculations are tested separately, with Node: `node app/climbs.test.js`. So are the buildings of the 3D view: `node app/buildings3d.test.js`.
 
 `tools\test-install.ps1` tests the installation, the updates and the recovery from a broken version (it needs Python).
 GitHub Actions runs all of them on Windows for every pull request.
@@ -182,7 +186,8 @@ The road geometry in `app/tracks.json` has the same source and is generated with
 
 The 3D view downloads, only while it is open, the area around the route: elevation from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/),
 map from [OpenFreeMap](https://openfreemap.org) (© OpenStreetMap contributors) and aerial photos from PNOA (Spain, CC-BY 4.0 scne.es), IGN (France) or
-Esri World Imagery (elsewhere). Those services can therefore see which area you are viewing, also for your own GPX files.
+Esri World Imagery (elsewhere). In Spain it also asks the INSPIRE service of the [Dirección General del Catastro](https://www.catastro.hacienda.gob.es/webinspire/index.html)
+for the buildings near the route, and keeps the answers for 180 days in `data/cache`, which can be deleted. Those services can therefore see which area you are viewing, also for your own GPX files.
 
 ## License
 
