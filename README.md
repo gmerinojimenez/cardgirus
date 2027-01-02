@@ -170,7 +170,10 @@ and only when the installer itself changes. Its version is in the download link 
 
 ## Code signing policy
 
-See the [code signing policy](CODE_SIGNING.md) and the [privacy policy](PRIVACY.md).
+`Resucicleta-Setup.exe` is not signed yet. The project is applying for free code signing provided by
+[SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+See the full [code signing policy](CODE_SIGNING.md) and the [privacy policy](PRIVACY.md).
 
 ## Route data
 
