@@ -269,7 +269,7 @@ const TEXTS={
   "prof.yourZones":["Tus zonas de potencia","Your power zones"],
   "zwift.title":["Zwift (experimental)","Zwift (experimental)"],
   "zwift.on":["Conectar con Zwift","Connect to Zwift"],
-  "zwift.text":["Zwift verá la bici como un rodillo inteligente: recibirá vatios, cadencia y pulso, y moverá el freno según la pendiente o el entrenamiento. Deja Cardgirus abierto mientras lo uses.","Zwift will see the bike as a smart trainer: it will receive power, cadence and heart rate, and will set the brake from the slope or the workout. Keep Cardgirus open while you use it."],
+  "zwift.text":["Zwift verá la bici como un rodillo inteligente: recibirá vatios, cadencia y pulso, y moverá el freno según la pendiente o el entrenamiento. Deja Resucicleta abierto mientras lo uses.","Zwift will see the bike as a smart trainer: it will receive power, cadence and heart rate, and will set the brake from the slope or the workout. Keep Resucicleta open while you use it."],
   "zwift.warning":["Mientras esté activado, cualquier equipo de tu red local puede conectarse a la bici y mover el freno: úsalo solo en casa. Windows puede preguntar por el cortafuegos.","While it is on, any device on your local network can connect to the bike and set the brake, so only use it at home. Windows may ask about the firewall."],
   "zwift.details":["Ver diagnóstico","Show diagnostics"],
   "zwift.off":["Desactivado","Off"],

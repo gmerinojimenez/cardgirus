@@ -72,6 +72,8 @@ public class Program
             using (var icon = new NotifyIcon { Icon = SystemIcons.Application, Text = File.Exists(Path.Combine(folder, "VERSION")) ? "Resucicleta " + version : "Resucicleta", ContextMenuStrip = menu, Visible = true })
             {
                 icon.DoubleClick += (s, e) => OpenBrowser();
+                // Application.Exit does nothing before Run: if the order to quit arrived while starting, obey it now.
+                Application.Idle += (s, e) => { if (quit) Application.Exit(); };
                 Application.Run();
                 icon.Visible = false;
             }
@@ -98,6 +100,7 @@ public class Program
         var z = zwift; return new { on = z != null, name = z == null ? zwiftName : z.Name, apps = z == null ? 0 : z.Apps, error = zwiftError };
     }
 
+    static volatile bool quit;
     static string version = "", instance = "";   // instance: version and options
     static string Version(string folder)
     {
@@ -203,7 +206,7 @@ public class Program
                 case "/api/workout": Reply(c, 200, "application/json", json.Serialize(engine.SaveWorkout(json.Deserialize<Workout>(body)))); return;
                 case "/api/delete": engine.DeleteWorkout((string)json.Deserialize<Dictionary<string, object>>(body)["id"]); break;
                 case "/api/deletesession": engine.DeleteSession((string)json.Deserialize<Dictionary<string, object>>(body)["id"]); break;
-                case "/api/quit": Reply(c, 200, "application/json", "{}"); Application.Exit(); return;
+                case "/api/quit": quit = true; Reply(c, 200, "application/json", "{}"); Application.Exit(); return;
                 case "/api/sim": if (simulated) { var q = json.Deserialize<Dictionary<string, object>>(body); if (q.ContainsKey("rpm")) SimulatedPort.Cadence = Convert.ToDouble(q["rpm"]); } break;
                 default: Reply(c, 404, "text/plain", "Not found"); return;
             }

@@ -1,6 +1,6 @@
 # Code signing policy
 
-**Status: `Resucicleta-Setup.exe` is not signed yet. The project plans to apply to SignPath Foundation.** Once it is
+**Status: `Resucicleta-Setup.exe` is not signed yet. The project is applying to SignPath Foundation.** Once it is
 accepted: free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
 [SignPath Foundation](https://signpath.org).
 
