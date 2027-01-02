@@ -7,7 +7,7 @@ $source = "$PSScriptRoot\.."
 $tmp = Join-Path ([IO.Path]::GetTempPath()) "resucicleta-$([guid]::NewGuid().ToString('N'))"
 [void](New-Item -ItemType Directory -Force $Out, "$tmp\app")
 try {
-  Get-ChildItem "$source\app" -File | Where-Object { $_.Name -notin 'Tests.cs', 'test.ps1', 'climbs.test.js' } | Copy-Item -Destination "$tmp\app"
+  Get-ChildItem "$source\app" -File | Where-Object { $_.Name -notin 'Tests.cs', 'test.ps1', 'climbs.test.js', 'buildings3d.test.js' } | Copy-Item -Destination "$tmp\app"
   Copy-Item "$source\Resucicleta*.cmd", "$source\LICENSE", "$source\README.md" -Destination $tmp
   [IO.File]::WriteAllText("$tmp\app\VERSION", $Version)
   Compress-Archive -Path "$tmp\*" -DestinationPath "$Out\resucicleta.zip" -Force

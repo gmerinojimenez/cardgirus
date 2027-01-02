@@ -3,7 +3,7 @@
 # --zwift (offer the bike to Zwift)  --zwift-name Name
 $ErrorActionPreference = 'Stop'
 try {
-  Add-Type -Path "$PSScriptRoot\Bike.cs", "$PSScriptRoot\Engine.cs", "$PSScriptRoot\LegacyData.cs", "$PSScriptRoot\Zwift.cs", "$PSScriptRoot\Program.cs" `
+  Add-Type -Path "$PSScriptRoot\Bike.cs", "$PSScriptRoot\Engine.cs", "$PSScriptRoot\LegacyData.cs", "$PSScriptRoot\Zwift.cs", "$PSScriptRoot\Cadastre.cs", "$PSScriptRoot\Program.cs" `
     -ReferencedAssemblies System, System.Core, System.Web.Extensions, System.Windows.Forms, System.Drawing
   exit [Program]::Main([string[]](@('--app', $PSScriptRoot) + $args))
 } catch {

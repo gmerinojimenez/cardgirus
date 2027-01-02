@@ -172,8 +172,15 @@ public class Program
             {
                 case "/": Reply(c, 200, "text/html", File.ReadAllText(Path.Combine(appFolder, "index.html"), Encoding.UTF8).Replace("<html lang=\"es\">", "<html lang=\"" + engine.Profile.language + "\">")); return;
                 case "/styles.css": SendFile(c, "styles.css", "text/css"); return;
-                case "/app.js": case "/i18n.js": case "/charts.js": case "/climbs.js": case "/scene.js": case "/editor.js": case "/viewer3d.js": case "/world3d.js": case "/props3d.js": case "/three.module.js": case "/three.core.js": SendFile(c, path.Substring(1), "text/javascript"); return;
+                case "/app.js": case "/i18n.js": case "/charts.js": case "/climbs.js": case "/scene.js": case "/editor.js": case "/viewer3d.js": case "/world3d.js": case "/props3d.js": case "/buildings3d.js": case "/three.module.js": case "/three.core.js": SendFile(c, path.Substring(1), "text/javascript"); return;
                 case "/routes.json": case "/tracks.json": SendFile(c, path.Substring(1), "application/json"); return;
+                case "/buildings":   // not in the cadastre, or the service does not answer: the interface uses the map instead
+                    byte[] gml;
+                    try { gml = Cadastre.Get(r.QueryString["type"], r.QueryString["box"], Path.Combine(dataFolder, "cache", "cadastre")); }
+                    catch (WebException e) { Reply(c, 502, "text/plain", e.Message); return; }
+                    catch (IOException e) { Reply(c, 502, "text/plain", e.Message); return; }
+                    c.Response.ContentType = "text/xml"; c.Response.Headers["Content-Encoding"] = "gzip"; c.Response.Headers["X-Content-Type-Options"] = "nosniff";
+                    c.Response.ContentLength64 = gml.Length; c.Response.OutputStream.Write(gml, 0, gml.Length); c.Response.Close(); return;
                 case "/zwift":
                     c.Response.Headers["Refresh"] = "1"; var link = zwift;
                     Reply(c, 200, "text/plain", link != null ? link.Report() : "The Zwift link is off. Turn it on in My data / Mis datos." + (zwiftError == null ? "" : "\r\n" + zwiftError)); return;

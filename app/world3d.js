@@ -1,8 +1,9 @@
 // 3D world of a route, built while riding from open data: elevation (Terrarium tiles), aerial photos (IGN Spain, IGN France or Esri)
-// and OpenStreetMap (OpenFreeMap vector tiles: woods, roads, buildings and water).
+// OpenStreetMap (OpenFreeMap vector tiles: woods, roads, buildings and water) and, in Spain, the buildings of the cadastre.
 // Local axes in metres: x east, y up, z south.
 import * as THREE from "./three.module.js";
-import {SUN,random,tick,makeSky,groundDetail,roadTexture,makeSpecies,pictureMaterial,grassTuft,stone,buildingMaterials,buildingGeometry,textPlane,arch,makeCyclist} from "./props3d.js";
+import {SUN,random,tick,makeSky,groundDetail,roadTexture,makeSpecies,pictureMaterial,grassTuft,stone,textPlane,arch,makeCyclist} from "./props3d.js";
+import {FLOOR,parseCadastre,toUtm,fromUtm,ringArea,inside,prepareBuildings,buildingMaterials,buildingGeometry} from "./buildings3d.js";
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,smooth=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
 const mercX=lo=>(lo+180)/360,mercY=la=>{const r=la*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2};
@@ -164,12 +165,42 @@ export async function createWorld(canvas,{points,km:startKm,labels,onProgress,cl
         for(const q of groups){const all=[q.o,...q.h].flat(),b=P.length/3,hs=all.map(v=>elevation(clamp(v.x,ox,ox+S),clamp(v.y,oz,oz+S))).sort((m,n)=>m-n),h=hs[Math.floor(hs.length*.25)]+.35;for(const v of all)P.push(v.x-ox,h,v.y-oz);for(const k of THREE.ShapeUtils.triangulateShape(q.o,q.h))I.push(b+k[0],b+k[2],b+k[1])}
         if(I.length){const z=new THREE.BufferGeometry();z.setAttribute("position",new THREE.Float32BufferAttribute(P,3));z.setIndex(I);z.computeVertexNormals();const m=new THREE.Mesh(z,water);m.position.set(ox,0,oz);m.receiveShadow=true;out.group.add(m)}});
       g.strokeStyle="#f00";each("transportation",(a,e)=>{const w=WIDTHS[a.tags.class];if(!w||a.type!==2||a.tags.brunnel==="tunnel")return;g.lineWidth=(w+2.5)/S*M;g.beginPath();path(a,e,g);g.stroke();if(w>4)path(a,e,out.roads,S,ox,oz)});
-      const list=[];each("building",(a,e)=>{if(a.type!==3)return;for(const l of a.lines){const q=l.slice(0,-1),n=q.length;if(n<3)continue;let s=0,cx=0,cy=0;for(let i=0;i<n;i++){const v=q[(i+1)%n];s+=q[i][0]*v[1]-v[0]*q[i][1];cx+=q[i][0]/n;cy+=q[i][1]/n}if(s<=0||cx<0||cy<0||cx>=e||cy>=e)continue;
-        const ring=q.map(v=>[ox+v[0]/e*S,oz+v[1]/e*S]);let clear=true,base=1e9;for(const v of ring){if(nearRoad(v[0],v[1])<4.6){clear=false;break}base=Math.min(base,ground(v[0],v[1],.15,5.8,false))}if(!clear)continue;g.fillStyle="#f00";g.beginPath();path({lines:[l]},e,g);g.fill();g.lineWidth=3;g.stroke();
-        list.push({ring:ring.map(v=>[v[0]-ox,v[1]-oz]),base,height:clamp(+a.tags.render_height||6,3,90)})}});
-      if(list.length)buildingGeometry(list).forEach((z,i)=>{const m=new THREE.Mesh(z,materials[i]);m.position.set(ox,0,oz);m.castShadow=m.receiveShadow=true;out.group.add(m)});
+      out.list=[];each("building",(a,e)=>{if(a.type!==3)return;let own=null;for(const l of a.lines){const q=l.slice(0,-1).map(v=>[ox+v[0]/e*S,oz+v[1]/e*S]);if(q.length<3)continue;
+        const size=ringArea(q),h=+a.tags.render_height||10;   // almost every building without a known height comes with 10
+        if(size>0)out.list.push(own={rings:[q],height:h===10&&size<400?6.4:clamp(h,3,90)});else own?.rings.push(q)}});
       out.mask=g.getImageData(0,0,M,M).data;scene.add(out.group);return out})}
-  const mapTile=(x,y,d=0)=>{const k=x+"/"+y;let m=maps.get(k);if(!m){m={x,y,data:null};m.promise=new Promise(ok=>load(d,()=>buildMap(x,y).then(q=>{m.data=q;ok(q)},e=>{ok(null);throw e})));maps.set(k,m)}return m};
+
+  // Buildings go in quarters of a map tile (about 900 m). Near the route in Spain they come from the cadastre; elsewhere, or if it fails, from the map.
+  let asking=0,failures=0,cadastral=0;
+  const lo0=+located[0].lo,latitude=z=>Math.atan(Math.sinh(Math.PI*(1-2*(z/WORLD+my0))))*180/Math.PI;
+  async function cadastre(ox,oz,S){if(source!=="es"||la0<35||failures>2)return null;let d=1e9;for(let i=0;i<N;i+=20)d=Math.min(d,Math.hypot(Math.max(ox-px[i],0,px[i]-ox-S),Math.max(oz-pz[i],0,pz[i]-oz-S)));if(d>250)return null;
+    const at=(x,z)=>toUtm(latitude(z),lo0+x/WORLD*360),c=[at(ox,oz),at(ox+S,oz),at(ox,oz+S),at(ox+S,oz+S)],X=c.map(p=>p[0]),Y=c.map(p=>p[1]),box=[Math.floor(Math.min(...X)),Math.floor(Math.min(...Y)),Math.ceil(Math.max(...X)),Math.ceil(Math.max(...Y))].join(),ask=async t=>{const r=await fetch(`/buildings?type=${t}&box=${box}`,{signal:abort.signal});if(!r.ok)throw new Error("cadastre "+r.status);return r.text()};
+    try{const[parts,buildings]=await Promise.all([ask("buildingpart"),ask("building").catch(()=>"")]);failures=0;const put=fromUtm(c,S),l=parseCadastre(parts,buildings);if(!l.length)return null;
+      return l.map(b=>({...b,rings:b.rings.map(r=>r.map(p=>{const q=put(...p);return[q[0]+ox,q[1]+oz]})),height:b.floors*FLOOR+.4}))}
+    catch(e){if(closed)throw e;failures++;console.warn("3D:",e.message);return null}}
+  async function buildQuarter(m,qx,qy){const S=m.S/2,ox=m.ox+qx*S,oz=m.oz+qy*S,T=S/4,mine=r=>{let x=0,z=0;for(const p of r){x+=p[0]/r.length;z+=p[1]/r.length}return x>=ox&&z>=oz&&x<ox+S&&z<oz+S},touches=r=>r.some(p=>p[0]>ox-20&&p[1]>oz-20&&p[0]<ox+S+20&&p[1]<oz+S+20);
+    const real=await cadastre(ox,oz,S),list=(real||m.list).filter(b=>touches(b.rings[0]));if(closed||!list.length)return;if(real)cadastral+=list.length;
+    for(const b of list)b.ghost=!mine(b.rings[0]);
+    // Colours of the roofs, from the photo.
+    const photos=new Map(),[tx,ty]=tileAt(17,ox+T/2,oz+T/2);for(const b of list)if(!b.ghost){const p=b.rings[0][0],i=clamp(Math.floor((p[0]-ox)/T),0,3),j=clamp(Math.floor((p[1]-oz)/T),0,3);photos.set(i+"/"+j,[i,j])}
+    const pictures=await Promise.all([...photos.values()].map(async([i,j])=>[i,j,await image(17,tx+i,ty+j).catch(()=>null)]));if(closed)return;
+    let photo=null;await run(()=>{const g=new OffscreenCanvas(1024,1024).getContext("2d",{willReadFrequently:true});for(const[i,j,q]of pictures)if(q)g.drawImage(q.b,q.x,q.y,q.s,q.s,i*256,j*256,256,256);photo=g.getImageData(0,0,1024,1024).data;
+      const k=new OffscreenCanvas(512,512).getContext("2d",{willReadFrequently:true});k.fillStyle=k.strokeStyle="#f00";k.lineWidth=2;for(const b of list){k.beginPath();for(const r of b.rings)r.forEach((p,i)=>k[i?"lineTo":"moveTo"]((p[0]-ox)/S*512,(p[1]-oz)/S*512));k.fill("evenodd");k.stroke()}
+      const d=k.getImageData(0,0,512,512).data;for(let y=0;y<512;y++)for(let x=0;x<512;x++)if(d[(y*512+x)*4+3]>90)m.mask[((y+qy*512)*1024+x+qx*512)*4]=255});
+    // Mean colour inside the outline, without the darkest third: shadows and courtyards.
+    const roofOf=b=>{const q=b.rings[0].map(p=>[(p[0]-ox)/S*1024,(p[1]-oz)/S*1024]),xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),x0=Math.max(0,Math.floor(Math.min(...xs))),x1=Math.min(1023,Math.max(...xs)),y0=Math.max(0,Math.floor(Math.min(...ys))),y1=Math.min(1023,Math.max(...ys)),step=Math.max(1,Math.floor(Math.max(x1-x0,y1-y0)/24)),l=[];
+      for(let y=y0;y<=y1;y+=step)for(let x=x0;x<=x1;x+=step)if(inside(q,x+.5,y+.5)){const k=(y*1024+x)*4;if(photo[k+3])l.push([photo[k],photo[k+1],photo[k+2]])}
+      if(l.length<4)return null;l.sort((a,b)=>a[0]+a[1]+a[2]-b[0]-b[1]-b[2]);const t=l.slice(Math.floor(l.length/3));return[0,1,2].map(i=>t.reduce((s,c)=>s+c[i],0)/t.length)};
+    // The road of this world is as wide as it is: what would stand on it is left out.
+    const free=r=>r.every((p,i)=>{const q=r[(i+1)%r.length],n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/4)||1;for(let k=0;k<n;k++)if(nearRoad(lerp(p[0],q[0],k/n),lerp(p[1],q[1],k/n))<3.7)return false;return true})&&nearRoad(r[0][0],r[0][1])>3.7;
+    const kept=[];for(let i=0;i<list.length;i+=120)await run(()=>{for(const b of list.slice(i,i+120)){if(!free(b.rings[0]))continue;let lo=1e9,hi=-1e9;for(const p of b.rings[0]){const h=ground(clamp(p[0],ox-25,ox+S+25),clamp(p[1],oz-25,oz+S+25),.15,5.8,false);lo=Math.min(lo,h);hi=Math.max(hi,h)}
+      kept.push({...b,roof:b.ghost?null:roofOf(b),rings:b.rings.map(r=>r.map(p=>[p[0]-ox,p[1]-oz])),floor:lo+Math.min(1.5,(hi-lo)*.5),foot:lo-1.5})}});
+    const groups=new Map();await run(()=>{for(const b of prepareBuildings(kept)){const k=Math.floor(b.cx/S*4)+"/"+Math.floor(b.cz/S*4);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(b)}});
+    for(const l of groups.values())for(let i=0;i<l.length;i+=150)await run(()=>{if(closed)return;buildingGeometry(l.slice(i,i+150)).forEach((z,k)=>{if(!z)return;const o=new THREE.Mesh(z,materials[k]);o.position.set(ox,0,oz);o.castShadow=o.receiveShadow=true;m.group.add(o)})})}
+
+  const mapTile=(x,y,d=0)=>{const k=x+"/"+y;let m=maps.get(k);if(!m){m={x,y,data:null};m.promise=new Promise(ok=>load(d,()=>buildMap(x,y).then(q=>{m.data=q;
+      // Trees wait a little for the buildings, so as not to grow inside them.
+      asking++;const all=Promise.all([0,1,2,3].map(k=>buildQuarter(q,k&1,k>>1))).catch(e=>{if(!closed)console.warn("3D:",e.message||e)}).finally(()=>{asking--;q.list=[]});Promise.race([all,new Promise(f=>setTimeout(f,12000))]).then(()=>ok(q))},e=>{ok(null);throw e})));maps.set(k,m)}return m};
 
   /* ---------- vegetation ---------- */
   const species=makeSpecies(renderer),near={value:new THREE.Vector3(0,0,0)},cells=new Map(),quad=new THREE.PlaneGeometry(1,1);quad.translate(0,.5,0);
@@ -234,7 +265,7 @@ export async function createWorld(canvas,{points,km:startKm,labels,onProgress,cl
   let clock=0,lastPlan=-1;
   function plan(x,z){visitTerrain(x,z,clock);
     const[a,b]=tileAt(16,x,z),r=Math.ceil(VEG_RADIUS/(WORLD/65536));
-    for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){const k=(a+i)+"/"+(b+j);if(cells.has(k))continue;const S=WORLD/65536,d=Math.hypot(((a+i+.5)/65536-mx0)*WORLD-x,((b+j+.5)/65536-my0)*WORLD-z);if(d>VEG_RADIUS+S/2)continue;const c={x:a+i,y:b+j,meshes:[]};cells.set(k,c);load(d*.8,()=>buildCell(c))}
+    for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){const k=(a+i)+"/"+(b+j);if(cells.has(k))continue;const S=WORLD/65536,d=Math.hypot(((a+i+.5)/65536-mx0)*WORLD-x,((b+j+.5)/65536-my0)*WORLD-z);if(d>VEG_RADIUS+S/2)continue;const c={x:a+i,y:b+j,meshes:[]};cells.set(k,c);mapTile(c.x>>2,c.y>>2).promise.then(()=>{if(!closed&&cells.get(k)===c)load(d*.8,()=>buildCell(c))})}
     for(const[k,c]of cells){const S=WORLD/65536,d=Math.hypot(((c.x+.5)/65536-mx0)*WORLD-x,((c.y+.5)/65536-my0)*WORLD-z);if(d>VEG_RADIUS+S*2){if(c.list){for(const m of c.meshes)if(m)drop(m);cells.delete(k)}continue}
       const far=d>950?1:0;if(c.list&&c.far!==far){c.far=far;c.meshes.forEach((m,t)=>{if(m){const n=c.list[t].length/6;m.material=pictures[t][far];m.count=far?Math.ceil(n*.5):n}})}}
     for(const[k,m]of maps)if(m.data){const S=m.data.S,d=Math.hypot(m.data.ox+S/2-x,m.data.oz+S/2-z);if(d>6500){drop(m.data.group);maps.delete(k)}}
@@ -275,9 +306,9 @@ export async function createWorld(canvas,{points,km:startKm,labels,onProgress,cl
 
   // Ready when the surroundings are in place, or after a while if the connection is slow.
   const t0=performance.now();let most=1;
-  for(;;){if(cancelled?.()){closed=true;abort.abort();renderer.dispose();renderer.forceContextLoss();throw new Error("closed")}clock+=.05;const p=at(indexOf(state.km));plan(p[0],p[2]);pump(40);nearTrees(p[0],p[2]);const left=waiting.length+active+cpu.length;most=Math.max(most,left);report(.22+.78*(1-left/most)**.7);const s=(performance.now()-t0)/1000;if(left===0||s>25&&shown>4||s>6&&left<most*.06&&!missing)break;if(s>60)throw new Error("network");await new Promise(r=>setTimeout(r,16))}
-  return{cameras:CAMERAS,credit:IMAGERY[source].credit,get camera(){return mode},set camera(m){mode=m;fresh=m!=="drone";tv=null;orbit=tilt=spin=0;zoom=1},
+  for(;;){if(cancelled?.()){closed=true;abort.abort();renderer.dispose();renderer.forceContextLoss();throw new Error("closed")}clock+=.05;const p=at(indexOf(state.km));plan(p[0],p[2]);pump(40);nearTrees(p[0],p[2]);const left=waiting.length+active+cpu.length+asking;most=Math.max(most,left);report(.22+.78*(1-left/most)**.7);const s=(performance.now()-t0)/1000;if(left===0||s>25&&shown>4||s>6&&left<most*.06&&!missing)break;if(s>60)throw new Error("network");await new Promise(r=>setTimeout(r,16))}
+  return{cameras:CAMERAS,get credit(){return IMAGERY[source].credit+(cadastral?" · © Dirección General del Catastro":"")},get camera(){return mode},set camera(m){mode=m;fresh=m!=="drone";tv=null;orbit=tilt=spin=0;zoom=1},
     get heading(){return camYaw},parts:{renderer,scene,sun,terrain,trees,scatter,rider:rider.group,chunks},setState(s){Object.assign(state,s,{at:performance.now()})},step(dt){measure(dt*1000);pump(5);frame(dt)},radar,
-    stats:()=>({...renderer.info.render,ratio,quality,tiles:shown,missing,waiting:waiting.length,active,cpu:cpu.length,trees:trees.map(t=>t[0].count),grass:scatter[0].count,source,points:N,metres:N*STEP,clock}),
+    stats:()=>({...renderer.info.render,ratio,quality,tiles:shown,missing,waiting:waiting.length,active,cpu:cpu.length,cadastral,trees:trees.map(t=>t[0].count),grass:scatter[0].count,source,points:N,metres:N*STEP,clock}),
     close(){closed=true;abort.abort();for(const[e,f]of[["pointerdown",dragStart],["pointermove",dragMove],["pointerup",dragEnd],["pointercancel",dragEnd],["wheel",wheel]])canvas.removeEventListener(e,f);
-      scene.traverse(o=>{o.geometry?.dispose();for(const m of[o.material].flat())if(m){m.map?.dispose();m.dispose()}if(o.isInstancedMesh)o.dispose()});renderer.dispose();renderer.forceContextLoss()}}}
+      scene.traverse(o=>{o.geometry?.dispose();for(const m of[o.material].flat())if(m){m.map?.dispose();m.userData.textures?.forEach(t=>t.dispose());m.dispose()}if(o.isInstancedMesh)o.dispose()});renderer.dispose();renderer.forceContextLoss()}}}

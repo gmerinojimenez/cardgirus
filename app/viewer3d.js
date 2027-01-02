@@ -46,6 +46,7 @@ const Viewer3D=(()=>{
     const h=S.heartRate==null?0:S.heartRate/profile.maxHeartRate*100;q.v3bP.style.width=clamp((h-40)/.6,0,100)+"%";q.v3bP.style.background=h?hrZoneColor(hrZone(h)):"none";q.v3bW.style.width=clamp(pc/1.5,0,100)+"%";q.v3bW.style.background=powerZoneColor(z);
     if(S.heartRate)document.documentElement.style.setProperty("--lat",60/S.heartRate+"s");
     if(live){const k=$("#vK");q.v3K.hidden=!k?.innerHTML;if(k&&q.v3K.innerHTML!==k.innerHTML)q.v3K.innerHTML=k.innerHTML}
+    set("v3Cr",`${world.credit} · © OpenStreetMap, OpenFreeMap · Terrain Tiles (EU-DEM, SRTM)`);
     const r=world.radar(q.v3M.getContext("2d"),440,260),t=r-Math.PI,R=47;q.v3N.style.transform=`translate(-50%,-50%) translate(${Math.sin(t)*R*2.05}px,${-Math.cos(t)*R*2.05}px)`}
   function loop(now){raf=requestAnimationFrame(loop);const dt=Math.min(.25,(now-last)/1000||0);last=now;if(!live)S=simulate(dt);world.setState({km:S.km,speed:S.speed,rpm:S.rpm,grade:S.gradient,live});world.step(dt);if(now-hudAt>90){hudAt=now;hud()}}
 
@@ -54,7 +55,7 @@ const Viewer3D=(()=>{
     try{const m=await import("/world3d.js");if(mine!==run)return;
       w=await m.createWorld(root.querySelector(".v3World"),{points:e.points,km:first,labels:{start:tx("live.startSign"),finish:tx("live.finishSign")},closed:()=>mine!==run,onProgress:f=>{if(mine===run)q.v3Load.querySelector("i").style.width=f*100+"%"}})}
     catch(x){if(mine!==run)return;console.error(x);if(live)localStorage.view3d="off";close();notify(tx("v3.failed"));return}
-    if(mine!==run){w.close();return}world=w;q.v3Cr.textContent=`${w.credit} · © OpenStreetMap, OpenFreeMap · Terrain Tiles (EU-DEM, SRTM)`;q.v3Load.classList.add("done");setTimeout(()=>{if(mine===run)q.v3Load.hidden=true},700);labels();last=performance.now();raf=requestAnimationFrame(loop)}
+    if(mine!==run){w.close();return}world=w;q.v3Load.classList.add("done");setTimeout(()=>{if(mine===run)q.v3Load.hidden=true},700);labels();last=performance.now();raf=requestAnimationFrame(loop)}
   function close(){if(!root)return;run++;cancelAnimationFrame(raf);world?.close();world=null;root.remove();root=null;if(live&&view==="live"&&!state.finished){const c=$("#live .scene canvas");if(c)Scene.start(c)}}
   return{open,close,canShow,get isOpen(){return!!root},get world(){return world},get sim(){return sim},
     update(s){if(!root||!live)return;S=s;if(s.paused)S={...s,speed:0,rpm:0};labels()}}})();
